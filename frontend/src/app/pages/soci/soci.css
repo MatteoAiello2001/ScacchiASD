@@ -73,6 +73,44 @@ button:disabled {
   margin: 12px 0 0;
 }
 
+.attesa {
+  color: var(--testo-tenue);
+  margin: 12px 0 0;
+}
+
+.riprova {
+  margin-top: 12px;
+}
+
+.caricamento {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--testo-tenue);
+}
+
+.rotella {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--bordo);
+  border-top-color: var(--primario);
+  border-radius: 50%;
+  animation: gira 0.8s linear infinite;
+}
+
+@keyframes gira {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rotella {
+    animation-duration: 2s;
+  }
+}
+
 ul {
   list-style: none;
   margin: 0;

@@ -18,17 +18,37 @@
     </div>
   </form>
 
-  @if (errore(); as messaggio) {
+  @if (invioLungo()) {
+    <p class="attesa" role="status">Il database si sta svegliando, può volerci fino a un minuto…</p>
+  }
+
+  @if (erroreInvio(); as messaggio) {
     <p class="errore" role="alert">{{ messaggio }}</p>
   }
 </section>
 
 <section class="card">
   <h2>
-    Soci <span class="conteggio">{{ soci().length }}</span>
+    Soci
+    @if (!caricamento() && !erroreLista()) {
+      <span class="conteggio">{{ soci().length }}</span>
+    }
   </h2>
+
   @if (caricamento()) {
-    <p class="vuoto">Caricamento...</p>
+    <div class="caricamento" role="status">
+      <span class="rotella" aria-hidden="true"></span>
+      <span>
+        {{
+          caricamentoLungo()
+            ? 'Il database si sta svegliando, può volerci fino a un minuto…'
+            : 'Carico i soci…'
+        }}
+      </span>
+    </div>
+  } @else if (erroreLista(); as messaggio) {
+    <p class="errore" role="alert">{{ messaggio }}</p>
+    <button type="button" class="riprova" (click)="caricaSoci()">Riprova</button>
   } @else {
     <ul>
       @for (socio of soci(); track socio.id) {

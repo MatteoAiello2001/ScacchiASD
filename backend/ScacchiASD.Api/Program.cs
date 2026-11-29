@@ -11,12 +11,14 @@ builder.Services.AddOpenApi();
 builder.Services.AddDbContext<ScacchiASDContext>(options =>
   options.UseSqlServer(
     builder.Configuration.GetConnectionString("ScacchiASD"),
-    // Il database gratuito di Azure va in pausa dopo 60 minuti senza uso e ci mette
-    // fino a circa un minuto a ripartire: intanto riprovo invece di dare errore.
+    // Il database gratuito di Azure va in pausa dopo 60 minuti senza uso e ci mette fino a circa
+    // un minuto a ripartire. Il collegamento aspetta fino a 60 secondi (Connect Timeout=60 nelle
+    // stringhe di connessione di staging e prod) e, se scade comunque, riprova invece di dare errore:
+    // -2 e' il codice del "tempo scaduto", che EF di base non considera da riprovare.
     sql => sql.EnableRetryOnFailure(
-      maxRetryCount: 10,
-      maxRetryDelay: TimeSpan.FromSeconds(30),
-      errorNumbersToAdd: null)));
+      maxRetryCount: 3,
+      maxRetryDelay: TimeSpan.FromSeconds(10),
+      errorNumbersToAdd: [-2])));
 
 var app = builder.Build();
 
