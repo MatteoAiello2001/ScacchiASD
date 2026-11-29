@@ -1,10 +1,10 @@
-# Merge automatico degli aggiornamenti PICCOLI di Dependabot su staging, poi rilascio su staging.
+# Merge automatico degli aggiornamenti PICCOLI di Dependabot su main, poi rilascio su staging.
 #
 # - Piccolo = correzione (patch) o versione minore (minor): aspetta che i controlli obbligatori
-#   (Backend, Frontend) siano verdi, fa il merge e avvia il rilascio su staging.
+#   (Backend, Frontend) siano verdi, fa il merge su main e avvia il rilascio su staging.
 # - Grande (salto di versione, major) o tipo non riconosciuto: non fa niente, la PR resta da guardare.
 # - Se i controlli diventano rossi, questo workflow fallisce e la PR resta aperta.
-# - La produzione non e' toccata: ci si arriva solo con il merge di staging su main.
+# - La produzione non e' toccata: ci si arriva solo con una nuova etichetta vX.Y.Z.
 #
 # Il rilascio va avviato esplicitamente: un merge fatto da un'automazione di GitHub
 # (GITHUB_TOKEN) non fa partire da solo gli altri workflow.
@@ -13,7 +13,7 @@ name: Dependabot automatico
 
 on:
   pull_request:
-    branches: [staging]
+    branches: [main]
 
 permissions:
   contents: write
@@ -65,5 +65,5 @@ jobs:
             echo "::error::PR non mergiata entro un'ora: probabilmente un controllo e' rosso. Resta da guardare."
             exit 1
           fi
-          gh workflow run deploy.yml --ref staging --repo "$GITHUB_REPOSITORY"
-          echo "### Merge fatto e rilascio su staging avviato" >> "$GITHUB_STEP_SUMMARY"
+          gh workflow run deploy.yml --ref main --repo "$GITHUB_REPOSITORY"
+          echo "### Merge su main fatto e rilascio su staging avviato" >> "$GITHUB_STEP_SUMMARY"
