@@ -14,26 +14,27 @@ ws-scacchiasd/
 
 ## Come si lavora
 
-Due branch fissi, entrambi protetti (niente push diretto, solo pull request con i controlli verdi):
+Un solo branch fisso, **`main`**, protetto: niente push diretto, solo pull request con i controlli verdi, chiuse con **Squash and merge** (storia lineare, un commit per PR).
 
-| Branch    | È sempre uguale a | Ci si arriva con |
-|-----------|-------------------|------------------|
-| `staging` | ciò che c'è in **staging** | PR di sviluppo e di Dependabot, **Squash and merge** |
-| `main`    | ciò che c'è in **produzione** | PR `staging` → `main`, **Create a merge commit** (l'unica permessa: così i due branch restano collegati) |
+| Ambiente | Cosa contiene |
+|----------|---------------|
+| **dev** | il proprio branch, sul PC |
+| **staging** | **`main`**: si aggiorna da solo a ogni merge |
+| **produzione** | l'**ultima etichetta `vX.Y.Z`** rilasciata (vedi [Rilascio](#rilascio)) |
 
-`staging` è il branch principale del repo: le PR nuove si aprono lì di default. Per sapere cosa è in staging ma non ancora in prod basta confrontare i due branch (in Sourcetree o su GitHub: `main...staging`).
+In Sourcetree o su GitHub: le etichette `v…` accanto ai commit indicano cosa è andato in produzione; i commit sopra l'ultima etichetta sono in staging ma non ancora in produzione.
 
-1. Parti da `staging` aggiornato e crea un branch:
+1. Parti da `main` aggiornato e crea un branch:
    - `feature/<descrizione>` per una funzionalità nuova (es. `feature/anagrafica-soci`)
    - `fix/<descrizione>` per una correzione (es. `fix/nome-vuoto`)
    - `chore/<descrizione>` per manutenzione, configurazione, aggiornamenti
 2. Committa sul branch e fai push.
-3. Apri una pull request verso `staging`.
+3. Apri una pull request verso `main`.
 4. La CI (GitHub Actions) controlla backend e frontend. Si fa merge solo con entrambi i controlli verdi.
 5. **Squash and merge**: il branch si cancella da solo e staging si aggiorna da solo.
-6. Per portare in produzione: PR da `staging` a `main` → **Create a merge commit** → la produzione si aggiorna da sola.
+6. Per portare in produzione: nuova etichetta `vX.Y.Z` (Release di GitHub) sull'ultimo commit di `main`.
 
-Correzione urgente in produzione: branch da `main`, PR verso `main`, poi la stessa correzione va riportata su `staging` (PR `main` → `staging`).
+Tutto quello che è in `main` va in staging e, con la prossima etichetta, in produzione: una modifica non pronta per la produzione va finita o tolta da `main` prima del rilascio.
 
 ### Cosa controlla la CI
 
@@ -46,40 +47,54 @@ Per non scoprire gli errori solo sulla pull request, gli stessi controlli si lan
 
 ### Dipendenze
 
-Dependabot apre ogni lunedì, **su `staging`**, pull request raggruppate con gli aggiornamenti di NuGet, npm e GitHub Actions. Le major di Angular sono escluse: si fanno a mano con `ng update`.
+Dependabot apre ogni lunedì pull request su `main`, raggruppate, con gli aggiornamenti di NuGet, npm e GitHub Actions. Le major di Angular sono escluse: si fanno a mano con `ng update`.
 
-Il workflow **Dependabot automatico** (`.github/workflows/dependabot-automatico.yml`) gestisce da solo gli aggiornamenti **piccoli** (correzioni e versioni minori): aspetta i controlli verdi, fa il merge su `staging` e avvia il rilascio su staging. Gli aggiornamenti **grandi** (salti di versione) restano aperti da guardare a mano. In produzione arrivano solo con la PR `staging` → `main`.
+Il workflow **Dependabot automatico** (`.github/workflows/dependabot-automatico.yml`) gestisce da solo gli aggiornamenti **piccoli** (correzioni e versioni minori): aspetta i controlli verdi, fa il merge su `main` e avvia il rilascio su staging. Gli aggiornamenti **grandi** (salti di versione) restano aperti da guardare a mano. In produzione arrivano con la prossima etichetta.
 
 ## Ambienti
 
-| Ambiente    | Branch | Indirizzo | Server database | Database | `ASPNETCORE_ENVIRONMENT` |
+| Ambiente    | Codice | Indirizzo | Server database | Database | `ASPNETCORE_ENVIRONMENT` |
 |-------------|--------|-----------|-----------------|----------|--------------------------|
 | Development | il proprio branch | http://localhost:4201 | `localhost` (il proprio PC) | `ScacchiASD` | `Development` |
-| Staging     | `staging` | https://scacchiasd-staging-ffh9gyhjgsdcbcgd.italynorth-01.azurewebsites.net | `scacchiasd-sql-staging.database.windows.net` | `ScacchiASD` | `Staging` |
-| Production  | `main` | https://scacchiasd-c7gxdch7amgsb4cf.italynorth-01.azurewebsites.net | `scacchiasd-sql.database.windows.net` | `ScacchiASD` | `Production` |
+| Staging     | `main` | https://scacchiasd-staging-ffh9gyhjgsdcbcgd.italynorth-01.azurewebsites.net | `scacchiasd-sql-staging.database.windows.net` | `ScacchiASD` | `Staging` |
+| Production  | ultima etichetta `vX.Y.Z` | https://scacchiasd-c7gxdch7amgsb4cf.italynorth-01.azurewebsites.net | `scacchiasd-sql.database.windows.net` | `ScacchiASD` | `Production` |
 
 Il database si chiama uguale in tutti gli ambienti: cambia solo il server. Staging e prod hanno ciascuno il proprio server e il proprio database: le prove su staging non toccano i dati di prod.
 
 - Dev: la stringa di connessione è in `backend/ScacchiASD.Api/appsettings.Development.json`. Il backend entra con il proprio utente Windows.
 - Staging e prod: la stringa di connessione è in `appsettings.Staging.json` / `appsettings.Production.json` e **non contiene password**. L'app entra nel database con la sua identità gestita di Azure (utente `scacchiasd-staging` / `scacchiasd` nel database, con i ruoli `db_datareader`, `db_datawriter`, `db_ddladmin`).
 
-Il frontend chiede al backend (`/api/info`) in che ambiente si trova e che versione è. Nell'header compaiono la scritta gialla dell'ambiente (non in prod) e la versione (es. `2026.11.13-42`, in dev `locale`).
+Il frontend chiede al backend (`/api/info`) in che ambiente si trova e che versione è. Nell'header compaiono la scritta gialla dell'ambiente (non in prod) e la versione (vedi [Numeri di versione](#numeri-di-versione-semantic-versioning)).
 
 ## Rilascio
 
 ```
-merge su staging ──► Pacchetto ──► Staging    ──► controllo
-merge su main    ──► Pacchetto ──► Produzione ──► controllo
+merge su main           ──► Pacchetto ──► Staging    ──► controllo    (versione es. v1.0.1-3-gab12cd3)
+nuova etichetta vX.Y.Z  ──► Pacchetto ──► Produzione ──► controllo    (versione es. v1.0.2)
 ```
 
-1. Un merge su `staging` o su `main` fa partire il workflow **Deploy** (`.github/workflows/deploy.yml`).
-2. **Pacchetto**: compila frontend e backend con la versione `AAAA.MM.GG-<numero esecuzione>`.
-3. **Staging** (da `staging`) o **Produzione** (da `main`): pubblica il pacchetto. Il merge su `main` è l'approvazione per la produzione.
-4. **Controllo**: chiama `/api/info` e verifica che il sito risponda con la versione appena pubblicata; se no, il rilascio diventa rosso.
+1. **Staging**: ogni merge su `main` fa partire il workflow **Deploy** (`.github/workflows/deploy.yml`) e pubblica su staging.
+2. **Produzione**: si crea una **Release di GitHub** con una nuova etichetta `vX.Y.Z` sull'ultimo commit di `main` (pagina *Releases* del repo, con l'elenco delle modifiche generato dalle PR). L'etichetta fa partire il rilascio in produzione.
+3. **Controllo**: dopo ogni rilascio il workflow chiama `/api/info` e verifica che il sito risponda con la versione appena pubblicata; se no, il rilascio diventa rosso.
 
-Staging e produzione partono dallo stesso codice ma ognuno ha il proprio pacchetto, compilato al momento del merge (quindi con un numero di versione diverso). Lo storico dei rilasci (cosa c'è in ogni ambiente, con il commit) è in **Settings → Environments** o nella pagina del repo, sezione *Deployments*. Il rilascio si può lanciare anche a mano: **Actions → Deploy → Run workflow**, scegliendo il branch.
+### Numeri di versione (Semantic Versioning)
 
-All'avvio l'app applica da sola le migration mancanti al suo database.
+| Cifra | Quando sale | Esempio |
+|-------|-------------|---------|
+| ultima (correzione) | correzioni e aggiornamenti, niente di nuovo per chi usa il sito | `v1.0.6` → `v1.0.7` |
+| in mezzo (minore) | funzione nuova | `v1.0.7` → `v1.1.0` |
+| prima (maggiore) | cambiamento grosso e incompatibile | `v1.4.2` → `v2.0.0` |
+
+La versione si vede in alto a destra nel sito:
+- **produzione**: l'etichetta, es. `v1.0.1`
+- **staging**: formato di `git describe`, es. `v1.0.1-3-gab12cd3` = 3 commit dopo `v1.0.1`, commit `ab12cd3` (solo `v1.0.1` se staging è identico alla produzione)
+- **dev**: `locale`
+
+Le etichette `v…` sono protette: le crea solo un amministratore e non si possono cancellare né spostare.
+
+**Tornare a una versione precedente**: **Actions → Deploy → Run workflow**, scegliendo l'etichetta (es. `v1.0.3`): ripubblica in produzione quella versione.
+
+Lo storico dei rilasci è nella pagina *Releases* e in **Settings → Environments** (o nella pagina del repo, sezione *Deployments*). All'avvio l'app applica da sola le migration mancanti al suo database.
 
 ## Azure
 
@@ -98,7 +113,7 @@ Tutto sta nel gruppo di risorse `rg-scacchiasd` (Italy North):
 | `id-scacchiasd-github-staging`  | staging  | identità con cui GitHub Actions pubblica su staging (non può toccare prod) |
 | `la-scacchiasd-sveglia`         | entrambi | Logic App: ogni 10 minuti chiama `/api/info` di prod e staging, così le app non si spengono |
 
-Staging è stato creato con `infra/crea-staging.ps1`: lo script documenta cosa esiste su Azure e su GitHub (environment `staging`). In seguito `production` si pubblica solo da `main`, senza altra approvazione: il merge su `main` è l'approvazione.
+Staging è stato creato con `infra/crea-staging.ps1`: lo script documenta cosa esiste su Azure e su GitHub (environment `staging`). In seguito: `staging` si pubblica da `main`, `production` solo dalle etichette `v…`.
 
 Limiti del piano gratuito:
 - App: 60 minuti di CPU al giorno; l'app si spegne dopo circa 20 minuti senza visite e la prima pagina dopo è lenta (circa 2 minuti). Per evitarlo la Logic App `la-scacchiasd-sveglia` (creata con `infra/crea-sveglia.ps1`) chiama ogni 10 minuti `/api/info` di prod e staging: non usa il database, quindi non consuma le sue ore. Costo circa 0,20 € al mese. Cronologia: portale Azure → `la-scacchiasd-sveglia` → **Cronologia esecuzioni**.
