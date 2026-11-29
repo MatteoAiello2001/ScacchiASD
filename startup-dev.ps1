@@ -1,18 +1,22 @@
-# Avvia l'ambiente di DEV: backend e frontend, ciascuno in una propria finestra PowerShell.
+# Ambiente di DEV: backend (https://localhost:7244) e frontend (http://localhost:4201).
 # Entrambi si ricaricano da soli quando cambia il codice (dotnet watch / ng serve):
 # si accendono una volta e restano accesi. Per fermarli: stop-dev.ps1.
-# Il frontend parte solo quando il backend risponde; se uno dei due e' gia' acceso non viene riavviato.
+# Se backend o frontend sono gia' accesi non vengono riavviati.
 #
-# Uso (da PowerShell, nella radice del progetto):
-#   powershell -ExecutionPolicy Bypass -File .\startup-dev.ps1
-#     apre le finestre e, a fine avvio, il browser su http://localhost:4201
-#   powershell -ExecutionPolicy Bypass -File .\startup-dev.ps1 -Automatico
-#     modalita' usata dall'avvio automatico al login (avvio-automatico-dev.ps1):
-#     finestre ridotte a icona, niente browser, registro in %TEMP%\scacchiasd-dev-avvio.log
-#
-# Non serve essere amministratori.
+# Uso (da PowerShell, nella radice del progetto; non serve essere amministratori):
+#   .\startup-dev.ps1                          accende il dev con due finestre visibili e apre il browser
+#   .\startup-dev.ps1 -Automatico              accende il dev nascosto, senza finestre ne' browser,
+#                                              con i log in C:\All\Logs\ScacchiASD (usato al login)
+#   .\startup-dev.ps1 -AttivaAvvioAutomatico   crea l'attivita' dell'Utilita' di pianificazione
+#                                              \ScacchiASD\ScacchiASD DEV: al login lancia -Automatico
+#   .\startup-dev.ps1 -TogliAvvioAutomatico    toglie quell'attivita'
+# (da cmd: powershell -ExecutionPolicy Bypass -File .\startup-dev.ps1 [opzione])
 
-param([switch]$Automatico)
+param(
+  [switch]$Automatico,
+  [switch]$AttivaAvvioAutomatico,
+  [switch]$TogliAvvioAutomatico
+)
 
 $ErrorActionPreference = 'Stop'
 
@@ -20,10 +24,38 @@ $backend  = Join-Path $PSScriptRoot 'backend'
 $frontend = Join-Path $PSScriptRoot 'frontend'
 $portaBackend  = 7244
 $portaFrontend = 4201
-$finestra = if ($Automatico) { 'Minimized' } else { 'Normal' }
+$cartellaLog   = 'C:\All\Logs\ScacchiASD'
+$attivitaCartella = '\ScacchiASD\'
+$attivitaNome     = 'ScacchiASD DEV'
 
+# ---------------------------------------------------------------- avvio automatico al login
+if ($AttivaAvvioAutomatico -or $TogliAvvioAutomatico) {
+  Unregister-ScheduledTask -TaskPath $attivitaCartella -TaskName $attivitaNome -Confirm:$false -ErrorAction SilentlyContinue
+  if ($TogliAvvioAutomatico) {
+    Write-Host 'Avvio automatico del dev tolto.' -ForegroundColor Green
+    exit
+  }
+  $utente = "$env:USERDOMAIN\$env:USERNAME"
+  # conhost --headless: avvia PowerShell senza nessuna finestra. Senza, su Windows 11 il terminale
+  # predefinito (Windows Terminal) ignora -WindowStyle Hidden e mostra una finestra al login.
+  $azione = New-ScheduledTaskAction -Execute 'conhost.exe' -WorkingDirectory $PSScriptRoot `
+    -Argument "--headless powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$PSCommandPath`" -Automatico"
+  $attivazione = New-ScheduledTaskTrigger -AtLogOn -User $utente
+  $attivazione.Delay = 'PT30S'   # 30 secondi dopo il login, per non rallentare l'accesso
+  $impostazioni = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries `
+    -ExecutionTimeLimit ([TimeSpan]::Zero) -MultipleInstances IgnoreNew
+  $chi = New-ScheduledTaskPrincipal -UserId $utente -LogonType Interactive -RunLevel Limited
+  Register-ScheduledTask -TaskPath $attivitaCartella -TaskName $attivitaNome -Action $azione -Trigger $attivazione `
+    -Settings $impostazioni -Principal $chi -Force `
+    -Description 'Accende backend e frontend di ScacchiASD in sviluppo al login (startup-dev.ps1 -Automatico).' | Out-Null
+  Write-Host "Avvio automatico del dev attivo: al prossimo login http://localhost:$portaFrontend parte da solo." -ForegroundColor Green
+  exit
+}
+
+# ---------------------------------------------------------------- funzioni
 if ($Automatico) {
-  Start-Transcript -Path (Join-Path $env:TEMP 'scacchiasd-dev-avvio.log') -Force | Out-Null
+  New-Item -ItemType Directory -Force -Path $cartellaLog | Out-Null
+  Start-Transcript -Path (Join-Path $cartellaLog 'avvio.log') -Force | Out-Null
 }
 
 function Porta-Aperta([int]$porta) {
@@ -48,6 +80,24 @@ function Fine([int]$codice) {
   exit $codice
 }
 
+# Avvia un comando: in una finestra visibile, oppure (con -Automatico) nascosto con l'uscita nel log.
+# Il titolo "ScacchiASD DEV - ..." finisce nella riga di comando: stop-dev.ps1 lo usa per trovarlo.
+function Avvia([string]$titolo, [string]$cartella, [string[]]$variabili, [string]$comando, [string]$log) {
+  if ($Automatico) {
+    $impostaVariabili = ($variabili | ForEach-Object { "set `"$_`"&& " }) -join ''
+    Start-Process cmd.exe -WindowStyle Hidden -WorkingDirectory $cartella -ArgumentList @(
+      '/c', "title $titolo&& $impostaVariabili$comando > `"$log`" 2>&1"
+    )
+  }
+  else {
+    $impostaVariabili = ($variabili | ForEach-Object { $n, $v = $_ -split '=', 2; "`$env:$n = '$v'; " }) -join ''
+    Start-Process powershell -WorkingDirectory $cartella -ArgumentList @(
+      '-NoExit', '-ExecutionPolicy', 'Bypass', '-Command',
+      "`$Host.UI.RawUI.WindowTitle = '$titolo'; $impostaVariabili$comando"
+    )
+  }
+}
+
 # ---------------------------------------------------------------- backend
 if (Porta-Aperta $portaBackend) {
   Write-Host "Backend gia' acceso (https://localhost:$portaBackend)." -ForegroundColor Green
@@ -55,15 +105,13 @@ if (Porta-Aperta $portaBackend) {
 else {
   Write-Host "Avvio backend (https://localhost:$portaBackend), con ricaricamento automatico..." -ForegroundColor Cyan
   # RESTART_ON_RUDE_EDIT: se una modifica non si puo' applicare al volo, dotnet watch riavvia da solo senza chiedere.
-  Start-Process powershell -WindowStyle $finestra -WorkingDirectory $backend -ArgumentList @(
-    '-NoExit', '-ExecutionPolicy', 'Bypass', '-Command',
-    "`$Host.UI.RawUI.WindowTitle = 'ScacchiASD DEV - backend'; `$env:DOTNET_WATCH_RESTART_ON_RUDE_EDIT = '1'; `$env:DOTNET_WATCH_SUPPRESS_LAUNCH_BROWSER = '1'; dotnet watch run --project ScacchiASD.Api --launch-profile Development"
-  )
+  Avvia 'ScacchiASD DEV - backend' $backend @('DOTNET_WATCH_RESTART_ON_RUDE_EDIT=1', 'DOTNET_WATCH_SUPPRESS_LAUNCH_BROWSER=1') `
+    'dotnet watch run --project ScacchiASD.Api --launch-profile Development' (Join-Path $cartellaLog 'backend.log')
 
   # La prima compilazione puo' essere lenta (al login anche di piu'): aspetto fino a 5 minuti.
   Write-Host 'Aspetto che il backend sia pronto...' -ForegroundColor Cyan
   if (-not (Attendi-Porta $portaBackend 300)) {
-    Write-Host 'Il backend non risponde: guarda la finestra "ScacchiASD DEV - backend". Il frontend non viene avviato.' -ForegroundColor Red
+    Write-Host "Il backend non risponde: guarda la finestra del backend o $cartellaLog\backend.log. Il frontend non viene avviato." -ForegroundColor Red
     Fine 1
   }
   Write-Host 'Backend pronto.' -ForegroundColor Green
@@ -85,14 +133,12 @@ else {
   }
 
   Write-Host "Avvio frontend (http://localhost:$portaFrontend)..." -ForegroundColor Cyan
-  Start-Process powershell -WindowStyle $finestra -WorkingDirectory $frontend -ArgumentList @(
-    '-NoExit', '-ExecutionPolicy', 'Bypass', '-Command',
-    "`$Host.UI.RawUI.WindowTitle = 'ScacchiASD DEV - frontend'; npm start"
-  )
+  # NO_COLOR: nel log niente codici di colore illeggibili.
+  Avvia 'ScacchiASD DEV - frontend' $frontend @('NO_COLOR=1') 'npm start' (Join-Path $cartellaLog 'frontend.log')
 
   Write-Host 'Aspetto che il frontend sia pronto...' -ForegroundColor Cyan
   if (-not (Attendi-Porta $portaFrontend 180)) {
-    Write-Host 'Il frontend non risponde ancora: guarda la finestra "ScacchiASD DEV - frontend".' -ForegroundColor Red
+    Write-Host "Il frontend non risponde ancora: guarda la finestra del frontend o $cartellaLog\frontend.log." -ForegroundColor Red
     Fine 1
   }
 }
