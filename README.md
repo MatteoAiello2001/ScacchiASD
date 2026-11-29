@@ -8,7 +8,8 @@ ws-scacchiasd/
 ├── backend/     Soluzione .NET (ScacchiASD.slnx) con il progetto ScacchiASD.Api
 ├── frontend/    Angular
 ├── infra/       script di creazione delle risorse Azure
-├── startup-dev.ps1   avvia il dev (backend + frontend)
+├── avvio-automatico-dev.ps1   accende il dev da solo al login (Utilità di pianificazione)
+├── startup-dev.ps1   avvia il dev (backend + frontend, con ricaricamento automatico)
 └── stop-dev.ps1      ferma il dev
 ```
 
@@ -142,7 +143,22 @@ Il firewall del server accetta solo Azure e gli indirizzi IP aggiunti a mano: se
 
 Il frontend usa la 4201 (non la 4200 predefinita di Angular) per poter girare insieme ad altri progetti Angular sullo stesso PC.
 
-Tutto insieme (due finestre PowerShell: parte il backend, il frontend parte solo quando il backend risponde, poi si apre il browser). Il comando funziona sia da cmd sia da PowerShell:
+### Dev sempre acceso
+
+Backend e frontend si accendono **da soli al login su Windows** e restano accesi: http://localhost:4201 è pronto un minuto circa dopo l'accesso. Entrambi si **ricaricano da soli** quando cambia il codice (backend con `dotnet watch`, frontend con `ng serve`): non serve riavviarli. Mostrano sempre il **branch su cui si trova il PC**.
+
+L'avvio automatico è un'attività dell'**Utilità di pianificazione** di Windows (cartella `ScacchiASD`, attività `ScacchiASD DEV`): al login, con 30 secondi di ritardo, lancia `startup-dev.ps1 -Automatico` (finestre ridotte a icona, niente browser, registro in `%TEMP%\scacchiasd-dev-avvio.log`). Si crea o si toglie con:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\avvio-automatico-dev.ps1
+powershell -ExecutionPolicy Bypass -File .\avvio-automatico-dev.ps1 -Togli
+```
+
+Dall'Utilità di pianificazione si può anche disattivare o lanciare a mano.
+
+### Avvio e arresto a mano
+
+Tutto insieme (due finestre PowerShell: parte il backend, il frontend parte solo quando il backend risponde, poi si apre il browser; se uno dei due è già acceso non viene riavviato). Il comando funziona sia da cmd sia da PowerShell:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\startup-dev.ps1
