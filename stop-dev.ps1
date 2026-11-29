@@ -1,5 +1,5 @@
-# Ferma l'ambiente di DEV (backend e frontend avviati con startup-dev.ps1,
-# oppure da Visual Studio / npm start) e chiude le loro finestre.
+# Ferma l'ambiente di DEV (backend e frontend avviati con startup-dev.ps1, anche quelli nascosti
+# dell'avvio automatico, oppure da Visual Studio / npm start) e chiude le loro finestre.
 #
 # Uso (da PowerShell, nella radice del progetto):
 #   powershell -ExecutionPolicy Bypass -File .\stop-dev.ps1
@@ -26,8 +26,8 @@ function Processi-InAscolto {
 
 $fermati = 0
 
-# 1. Le finestre aperte da startup-dev.ps1 (con dentro backend e frontend).
-$finestre = Get-CimInstance Win32_Process -Filter "Name = 'powershell.exe'" |
+# 1. I processi avviati da startup-dev.ps1: finestre PowerShell, oppure cmd nascosti (-Automatico).
+$finestre = Get-CimInstance Win32_Process -Filter "Name = 'powershell.exe' OR Name = 'cmd.exe'" |
   Where-Object { $_.CommandLine -like "*$titoloFinestre*" }
 foreach ($f in $finestre) {
   Write-Host "Chiudo la finestra $titoloFinestre (PID $($f.ProcessId))..." -ForegroundColor Cyan
