@@ -3,6 +3,8 @@
 # (spente, la prima pagina ci mette circa 2 minuti).
 #
 # /api/info NON usa il database: il database continua ad andare in pausa e non consuma le ore gratuite.
+# NON usare /api/stato (il ping della schermata "Caricamento app"): sveglierebbe il database ogni
+# 10 minuti e la quota gratuita finirebbe in pochi giorni.
 # Costo: Logic App a consumo, circa 13.000 operazioni al mese, le prime 4.000 gratis: circa 0,20 euro al mese.
 #
 # Eseguito il 23/11/2026 (sostituisce il workflow GitHub "Sveglia", i cui orari GitHub non rispettava).

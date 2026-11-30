@@ -5,35 +5,67 @@ import { provideRouter } from '@angular/router';
 import { App } from './app';
 
 describe('App', () => {
+  let http: HttpTestingController;
+
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [App],
       providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
     }).compileComponents();
+    http = TestBed.inject(HttpTestingController);
   });
 
-  async function creaConInfo(ambiente: string, versione: string) {
+  // Crea l'app; con pronto=true il ping al database (/api/stato) risponde subito.
+  async function crea(ambiente: string, versione: string, pronto = true) {
     const fixture = TestBed.createComponent(App);
-    TestBed.inject(HttpTestingController).expectOne('/api/info').flush({ ambiente, versione });
+    http.expectOne('/api/info').flush({ ambiente, versione });
+    if (pronto) http.expectOne('/api/stato').flush({ stato: 'pronto' });
     await fixture.whenStable();
     fixture.detectChanges();
-    return fixture.nativeElement as HTMLElement;
+    return fixture;
   }
 
-  it('mostra il titolo', async () => {
-    const el = await creaConInfo('Production', '2026.11.13-1');
-    expect(el.querySelector('h1')?.textContent).toContain('ScacchiASD');
+  it('mostra il titolo quando il database e pronto', async () => {
+    const fixture = await crea('Production', 'v1.0.0');
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('header h1')?.textContent).toContain('ScacchiASD');
   });
 
   it('in staging mostra la scritta STAGING e la versione', async () => {
-    const el = await creaConInfo('Staging', '2026.11.13-42');
+    const el = (await crea('Staging', 'v1.0.0-2-g9f42997')).nativeElement as HTMLElement;
     expect(el.querySelector('.ambiente')?.textContent).toContain('Staging');
-    expect(el.querySelector('.versione')?.textContent).toContain('2026.11.13-42');
+    expect(el.querySelector('.versione')?.textContent).toContain('v1.0.0-2-g9f42997');
   });
 
   it('in prod mostra solo la versione, senza scritta', async () => {
-    const el = await creaConInfo('Production', '2026.11.13-42');
+    const el = (await crea('Production', 'v1.0.0')).nativeElement as HTMLElement;
     expect(el.querySelector('.ambiente')).toBeNull();
-    expect(el.querySelector('.versione')?.textContent).toContain('2026.11.13-42');
+    expect(el.querySelector('.versione')?.textContent).toContain('v1.0.0');
+  });
+
+  it('finche il database non risponde non mostra l app', async () => {
+    const fixture = await crea('Production', 'v1.0.0', false);
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('header')).toBeNull();
+    http.expectOne('/api/stato').flush({ stato: 'pronto' });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(el.querySelector('header')).not.toBeNull();
+  });
+
+  it('se il database non risponde mostra l errore e Riprova ritenta', async () => {
+    const fixture = await crea('Production', 'v1.0.0', false);
+    http.expectOne('/api/stato').flush('errore', { status: 500, statusText: 'Errore' });
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('.avvio-errore')?.textContent).toContain('non raggiungibile');
+
+    (el.querySelector('.riprova') as HTMLButtonElement).click();
+    http.expectOne('/api/stato').flush({ stato: 'pronto' });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(el.querySelector('header')).not.toBeNull();
   });
 });
