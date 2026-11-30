@@ -1,10 +1,24 @@
+using Azure.Communication.Email;
+using Azure.Identity;
 using Microsoft.EntityFrameworkCore;
 using ScacchiASD.Api.Data;
+using ScacchiASD.Api.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
+
+// Invio email con Azure Communication Services, senza password: in locale con il login di
+// Azure CLI (az login), su Azure con l'identita' dell'app. Credenziali esplicite, cosi' non viene
+// mai usato per sbaglio un altro account (es. quello di Visual Studio).
+builder.Services.AddSingleton(sp => new EmailClient(
+  new Uri(builder.Configuration["Email:Endpoint"]
+    ?? throw new InvalidOperationException("Manca l'impostazione Email:Endpoint.")),
+  builder.Environment.IsDevelopment()
+    ? new AzureCliCredential()
+    : new ManagedIdentityCredential(ManagedIdentityId.SystemAssigned)));
+builder.Services.AddScoped<InvioEmail>();
 
 // Stringa di connessione: appsettings.<Ambiente>.json (Development, Staging, Production).
 // Su Azure non c'e' nessuna password: l'app entra nel database con la sua identita' gestita di Azure.

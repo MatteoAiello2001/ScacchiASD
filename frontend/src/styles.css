@@ -6,6 +6,7 @@
   --testo: #1d1f1c;
   --testo-tenue: #62675f;
   --errore: #b00020;
+  --successo: #1d6b3a;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -17,6 +18,7 @@
     --testo: #e8eae6;
     --testo-tenue: #9ca39a;
     --errore: #ff6b7f;
+    --successo: #6fcf97;
   }
 }
 

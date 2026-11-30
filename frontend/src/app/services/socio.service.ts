@@ -6,6 +6,14 @@ import { environment } from '../../environments/environment';
 export interface Socio {
   id: number;
   nome: string;
+  // Vuota per i soci inseriti prima che esistesse il campo email.
+  email: string | null;
+}
+
+// Risposta all'inserimento: il socio salvato e se l'email e' partita.
+export interface SocioCreato {
+  socio: Socio;
+  emailInviata: boolean;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -17,7 +25,7 @@ export class SocioService {
     return this.http.get<Socio[]>(this.apiUrl);
   }
 
-  creaSocio(nome: string): Observable<Socio> {
-    return this.http.post<Socio>(this.apiUrl, { nome });
+  creaSocio(nome: string, email: string): Observable<SocioCreato> {
+    return this.http.post<SocioCreato>(this.apiUrl, { nome, email });
   }
 }

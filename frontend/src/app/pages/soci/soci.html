@@ -2,21 +2,36 @@
   <h2>Nuovo socio</h2>
   <form (ngSubmit)="aggiungiSocio()">
     <label for="nome">Nome</label>
+    <input
+      id="nome"
+      type="text"
+      name="nome"
+      placeholder="Es. Mario Rossi"
+      autocomplete="off"
+      [maxlength]="nomeMaxLength"
+      [(ngModel)]="nuovoNome"
+    />
+
+    <label for="email">Email</label>
     <div class="riga">
       <input
-        id="nome"
-        type="text"
-        name="nome"
-        placeholder="Es. Mario Rossi"
+        id="email"
+        type="email"
+        name="email"
+        placeholder="Es. mario.rossi@email.it"
         autocomplete="off"
-        [maxlength]="nomeMaxLength"
-        [(ngModel)]="nuovoNome"
+        [maxlength]="emailMaxLength"
+        [(ngModel)]="nuovaEmail"
       />
-      <button type="submit" [disabled]="invioInCorso() || !nuovoNome.trim()">
+      <button type="submit" [disabled]="invioInCorso() || !nuovoNome.trim() || !nuovaEmail.trim()">
         {{ invioInCorso() ? 'Salvo...' : 'Aggiungi' }}
       </button>
     </div>
   </form>
+
+  @if (esito(); as e) {
+    <p [class]="e.ok ? 'esito' : 'errore'" role="status">{{ e.testo }}</p>
+  }
 
   @if (erroreInvio(); as messaggio) {
     <p class="errore" role="alert">{{ messaggio }}</p>
@@ -42,7 +57,12 @@
   } @else {
     <ul>
       @for (socio of soci(); track socio.id) {
-        <li>{{ socio.nome }}</li>
+        <li>
+          <span class="nome">{{ socio.nome }}</span>
+          @if (socio.email) {
+            <span class="email">{{ socio.email }}</span>
+          }
+        </li>
       } @empty {
         <li class="vuoto">Nessun socio inserito.</li>
       }

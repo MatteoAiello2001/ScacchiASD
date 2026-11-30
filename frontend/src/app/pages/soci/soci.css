@@ -131,3 +131,20 @@ li:last-child {
     flex-direction: column;
   }
 }
+
+#nome {
+  width: 100%;
+  margin-bottom: 12px;
+}
+
+.esito {
+  color: var(--successo);
+  margin: 12px 0 0;
+}
+
+li .email {
+  display: block;
+  font-size: 0.85rem;
+  color: var(--testo-tenue);
+  overflow-wrap: anywhere;
+}

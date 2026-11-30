@@ -19,14 +19,27 @@ describe('SociPage', () => {
     fixture.detectChanges();
   }
 
-  it('mostra i soci restituiti dal backend', async () => {
+  type Pagina = { nuovoNome: string; nuovaEmail: string; aggiungiSocio(): void };
+
+  it('mostra i soci con la loro email', async () => {
     const fixture = TestBed.createComponent(SociPage);
-    http.expectOne('/api/soci').flush([{ id: 1, nome: 'Mario Rossi' }]);
+    http.expectOne('/api/soci').flush([{ id: 1, nome: 'Mario Rossi', email: 'mario@esempio.it' }]);
     await aggiorna(fixture);
 
     const el = fixture.nativeElement as HTMLElement;
-    expect(el.querySelector('li')?.textContent).toContain('Mario Rossi');
+    expect(el.querySelector('li .nome')?.textContent).toContain('Mario Rossi');
+    expect(el.querySelector('li .email')?.textContent).toContain('mario@esempio.it');
     expect(el.querySelector('.conteggio')?.textContent).toContain('1');
+  });
+
+  it('un socio senza email mostra solo il nome', async () => {
+    const fixture = TestBed.createComponent(SociPage);
+    http.expectOne('/api/soci').flush([{ id: 1, nome: 'Vecchio Socio', email: null }]);
+    await aggiorna(fixture);
+
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('li .nome')?.textContent).toContain('Vecchio Socio');
+    expect(el.querySelector('li .email')).toBeNull();
   });
 
   it('mentre carica mostra il caricamento e non il conteggio', async () => {
@@ -50,42 +63,64 @@ describe('SociPage', () => {
     );
 
     (el.querySelector('.riprova') as HTMLButtonElement).click();
-    http.expectOne('/api/soci').flush([{ id: 1, nome: 'Mario Rossi' }]);
+    http.expectOne('/api/soci').flush([{ id: 1, nome: 'Mario Rossi', email: null }]);
     await aggiorna(fixture);
-    expect(el.querySelector('li')?.textContent).toContain('Mario Rossi');
+    expect(el.querySelector('li .nome')?.textContent).toContain('Mario Rossi');
   });
 
-  it('il socio salvato compare nella lista in ordine alfabetico', async () => {
+  it('salva nome ed email, aggiunge il socio alla lista e conferma l invio', async () => {
     const fixture = TestBed.createComponent(SociPage);
-    http.expectOne('/api/soci').flush([{ id: 1, nome: 'Zeno Bianchi' }]);
+    http.expectOne('/api/soci').flush([{ id: 1, nome: 'Zeno Bianchi', email: null }]);
     await aggiorna(fixture);
 
-    const pagina = fixture.componentInstance as unknown as {
-      nuovoNome: string;
-      aggiungiSocio(): void;
-    };
+    const pagina = fixture.componentInstance as unknown as Pagina;
     pagina.nuovoNome = 'Anna Verdi';
+    pagina.nuovaEmail = 'anna@esempio.it';
     pagina.aggiungiSocio();
-    http.expectOne({ method: 'POST', url: '/api/soci' }).flush({ id: 2, nome: 'Anna Verdi' });
+    const richiesta = http.expectOne({ method: 'POST', url: '/api/soci' });
+    expect(richiesta.request.body).toEqual({ nome: 'Anna Verdi', email: 'anna@esempio.it' });
+    richiesta.flush({
+      socio: { id: 2, nome: 'Anna Verdi', email: 'anna@esempio.it' },
+      emailInviata: true,
+    });
     await aggiorna(fixture);
 
-    const nomi = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('li')).map(
-      (li) => li.textContent?.trim(),
-    );
+    const el = fixture.nativeElement as HTMLElement;
+    const nomi = Array.from(el.querySelectorAll('li .nome')).map((n) => n.textContent?.trim());
     expect(nomi).toEqual(['Anna Verdi', 'Zeno Bianchi']);
+    expect(el.querySelector('.esito')?.textContent).toContain('email inviata a anna@esempio.it');
     expect(pagina.nuovoNome).toBe('');
+    expect(pagina.nuovaEmail).toBe('');
   });
 
-  it('se il salvataggio fallisce il nome resta nel campo', async () => {
+  it('se l email non parte il socio resta salvato e lo dice', async () => {
     const fixture = TestBed.createComponent(SociPage);
     http.expectOne('/api/soci').flush([]);
     await aggiorna(fixture);
 
-    const pagina = fixture.componentInstance as unknown as {
-      nuovoNome: string;
-      aggiungiSocio(): void;
-    };
+    const pagina = fixture.componentInstance as unknown as Pagina;
     pagina.nuovoNome = 'Anna Verdi';
+    pagina.nuovaEmail = 'anna@esempio.it';
+    pagina.aggiungiSocio();
+    http.expectOne({ method: 'POST', url: '/api/soci' }).flush({
+      socio: { id: 2, nome: 'Anna Verdi', email: 'anna@esempio.it' },
+      emailInviata: false,
+    });
+    await aggiorna(fixture);
+
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('li .nome')?.textContent).toContain('Anna Verdi');
+    expect(el.querySelector('.errore')?.textContent).toContain("l'email non è stata inviata");
+  });
+
+  it('se il salvataggio fallisce nome ed email restano nei campi', async () => {
+    const fixture = TestBed.createComponent(SociPage);
+    http.expectOne('/api/soci').flush([]);
+    await aggiorna(fixture);
+
+    const pagina = fixture.componentInstance as unknown as Pagina;
+    pagina.nuovoNome = 'Anna Verdi';
+    pagina.nuovaEmail = 'anna@esempio.it';
     pagina.aggiungiSocio();
     http
       .expectOne({ method: 'POST', url: '/api/soci' })
@@ -96,5 +131,6 @@ describe('SociPage', () => {
       'Impossibile salvare il socio',
     );
     expect(pagina.nuovoNome).toBe('Anna Verdi');
+    expect(pagina.nuovaEmail).toBe('anna@esempio.it');
   });
 });

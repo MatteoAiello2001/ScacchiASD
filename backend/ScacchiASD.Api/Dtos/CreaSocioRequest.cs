@@ -6,4 +6,8 @@ namespace ScacchiASD.Api.Dtos;
 public record CreaSocioRequest(
   [Required(AllowEmptyStrings = false)]
   [StringLength(Socio.NomeMaxLength, MinimumLength = 1)]
-  string Nome);
+  string Nome,
+  [Required(AllowEmptyStrings = false)]
+  [EmailAddress]
+  [StringLength(Socio.EmailMaxLength)]
+  string Email);
