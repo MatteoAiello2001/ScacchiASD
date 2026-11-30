@@ -1,13 +1,11 @@
-import { Component, WritableSignal, inject, signal } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { finalize, timeout } from 'rxjs';
 import { Socio, SocioService } from '../../services/socio.service';
 
-// Il database gratuito di Azure va in pausa dopo un'ora senza uso e ci mette fino a circa
-// un minuto a svegliarsi: le chiamate aspettano fino a 1 minuto prima di dare errore.
+// Rete di sicurezza: di norma il database e' gia' sveglio (lo sveglia la schermata
+// "Caricamento app"), ma se non risponde le chiamate aspettano fino a 1 minuto prima dell'errore.
 const TEMPO_MASSIMO_MS = 60_000;
-// Dopo qualche secondo di attesa si avvisa che il database si sta svegliando.
-const AVVISO_ATTESA_MS = 3_000;
 
 @Component({
   selector: 'app-soci',
@@ -22,11 +20,9 @@ export class SociPage {
   protected readonly soci = signal<Socio[]>([]);
 
   protected readonly caricamento = signal(true);
-  protected readonly caricamentoLungo = signal(false);
   protected readonly erroreLista = signal<string | null>(null);
 
   protected readonly invioInCorso = signal(false);
-  protected readonly invioLungo = signal(false);
   protected readonly erroreInvio = signal<string | null>(null);
 
   protected nuovoNome = '';
@@ -38,17 +34,12 @@ export class SociPage {
   protected caricaSoci(): void {
     this.caricamento.set(true);
     this.erroreLista.set(null);
-    const avviso = this.avvisoDopoAttesa(this.caricamentoLungo);
 
     this.socioService
       .getSoci()
       .pipe(
         timeout(TEMPO_MASSIMO_MS),
-        finalize(() => {
-          clearTimeout(avviso);
-          this.caricamento.set(false);
-          this.caricamentoLungo.set(false);
-        }),
+        finalize(() => this.caricamento.set(false)),
       )
       .subscribe({
         next: (soci) => this.soci.set(soci),
@@ -62,17 +53,12 @@ export class SociPage {
 
     this.invioInCorso.set(true);
     this.erroreInvio.set(null);
-    const avviso = this.avvisoDopoAttesa(this.invioLungo);
 
     this.socioService
       .creaSocio(nome)
       .pipe(
         timeout(TEMPO_MASSIMO_MS),
-        finalize(() => {
-          clearTimeout(avviso);
-          this.invioInCorso.set(false);
-          this.invioLungo.set(false);
-        }),
+        finalize(() => this.invioInCorso.set(false)),
       )
       .subscribe({
         next: (socio) => {
@@ -85,10 +71,5 @@ export class SociPage {
         // Il nome resta nel campo: basta cliccare di nuovo Aggiungi.
         error: () => this.erroreInvio.set('Impossibile salvare il socio. Riprova.'),
       });
-  }
-
-  // Accende il segnale dopo qualche secondo di attesa; restituisce il timer da cancellare a fine chiamata.
-  private avvisoDopoAttesa(segnale: WritableSignal<boolean>) {
-    return setTimeout(() => segnale.set(true), AVVISO_ATTESA_MS);
   }
 }

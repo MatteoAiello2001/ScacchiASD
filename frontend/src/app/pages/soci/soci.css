@@ -73,11 +73,6 @@ button:disabled {
   margin: 12px 0 0;
 }
 
-.attesa {
-  color: var(--testo-tenue);
-  margin: 12px 0 0;
-}
-
 .riprova {
   margin-top: 12px;
 }

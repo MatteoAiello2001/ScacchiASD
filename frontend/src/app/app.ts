@@ -1,8 +1,18 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { RouterOutlet } from '@angular/router';
-import { catchError, of } from 'rxjs';
+import { catchError, finalize, of, timeout } from 'rxjs';
 import { InfoService } from './services/info.service';
+import { StatoService } from './services/stato.service';
+
+// Il database gratuito di Azure va in pausa dopo un'ora senza uso e ci mette fino a circa
+// un minuto a svegliarsi: la schermata "Caricamento app" aspetta al massimo 1 minuto.
+const TEMPO_MASSIMO_MS = 60_000;
+// La schermata compare solo se il caricamento supera mezzo secondo (niente sfarfallio
+// quando il database e' gia' sveglio).
+const MOSTRA_DOPO_MS = 500;
+// Dopo un po' di attesa cambia il messaggio, per far capire che sta ancora lavorando.
+const ATTESA_LUNGA_MS = 10_000;
 
 @Component({
   selector: 'app-root',
@@ -11,6 +21,8 @@ import { InfoService } from './services/info.service';
   styleUrl: './app.css',
 })
 export class App {
+  private readonly statoService = inject(StatoService);
+
   // Se /api/info non risponde l'header resta senza scritte: il resto del sito funziona.
   private readonly info = toSignal(
     inject(InfoService)
@@ -26,4 +38,38 @@ export class App {
   });
 
   protected readonly versione = computed(() => this.info()?.versione ?? '');
+
+  // Schermata "Caricamento app": l'app compare solo quando il database e' pronto.
+  protected readonly pronto = signal(false);
+  protected readonly mostraCaricamento = signal(false);
+  protected readonly attesaLunga = signal(false);
+  protected readonly erroreAvvio = signal(false);
+
+  constructor() {
+    this.avvia();
+  }
+
+  protected avvia(): void {
+    this.erroreAvvio.set(false);
+    this.attesaLunga.set(false);
+    const mostra = setTimeout(() => this.mostraCaricamento.set(true), MOSTRA_DOPO_MS);
+    const lunga = setTimeout(() => this.attesaLunga.set(true), ATTESA_LUNGA_MS);
+
+    this.statoService
+      .attendiServizio()
+      .pipe(
+        timeout(TEMPO_MASSIMO_MS),
+        finalize(() => {
+          clearTimeout(mostra);
+          clearTimeout(lunga);
+        }),
+      )
+      .subscribe({
+        next: () => this.pronto.set(true),
+        error: () => {
+          this.mostraCaricamento.set(true);
+          this.erroreAvvio.set(true);
+        },
+      });
+  }
 }
