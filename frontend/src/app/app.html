@@ -1,32 +1,27 @@
-@if (pronto()) {
-  <header>
-    <div class="contenuto">
+<header>
+  <div class="contenuto">
+    <a routerLink="/" class="home">
       <span class="logo" aria-hidden="true">♞</span>
       <h1>ScacchiASD</h1>
-      <div class="info">
-        @if (ambiente(); as ambiente) {
-          <span class="ambiente">{{ ambiente }}</span>
-        }
-        @if (versione()) {
-          <span class="versione">{{ versione() }}</span>
-        }
-      </div>
+    </a>
+    <div class="info">
+      @if (ambiente(); as ambiente) {
+        <span class="ambiente">{{ ambiente }}</span>
+      }
+      @if (versione()) {
+        <span class="versione">{{ versione() }}</span>
+      }
     </div>
-  </header>
-
-  <main class="contenuto">
-    <router-outlet />
-  </main>
-} @else if (mostraCaricamento()) {
-  <div class="avvio" role="status">
-    <span class="avvio-logo" aria-hidden="true">♞</span>
-    <h1>ScacchiASD</h1>
-    @if (erroreAvvio()) {
-      <p class="avvio-errore" role="alert">Servizio momentaneamente non raggiungibile.</p>
-      <button type="button" class="riprova" (click)="avvia()">Riprova</button>
-    } @else {
-      <span class="rotella" aria-hidden="true"></span>
-      <p>{{ attesaLunga() ? 'Ancora qualche secondo…' : 'Caricamento app…' }}</p>
-    }
   </div>
-}
+</header>
+
+<main class="contenuto">
+  <router-outlet />
+</main>
+
+<footer class="contenuto">
+  <!-- Ingresso discreto all area riservata (per ora senza login). -->
+  @if (areaRiservata() && !inAreaRiservata()) {
+    <a routerLink="/admin/soci">Area riservata</a>
+  }
+</footer>

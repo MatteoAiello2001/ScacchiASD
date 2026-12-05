@@ -94,7 +94,7 @@ Le etichette `v…` sono protette: le crea solo un amministratore e non si posso
 
 **Tornare a una versione precedente**: **Actions → Deploy → Run workflow**, scegliendo l'etichetta (es. `v1.0.3`): ripubblica in produzione quella versione.
 
-Lo storico dei rilasci è nella pagina *Releases* e in **Settings → Environments** (o nella pagina del repo, sezione *Deployments*). All'avvio l'app applica da sola le migration mancanti al suo database.
+Lo storico dei rilasci è nella pagina *Releases* e in **Settings → Environments** (o nella pagina del repo, sezione *Deployments*). Le migration mancanti le applica il rilascio stesso (passo "Aggiorna database" di `deploy.yml`), prima di pubblicare l'app: l'app all'avvio non tocca il database, così i riavvii di Azure non lo svegliano e non consumano le ore gratuite. Per entrare nel database l'identità di rilascio apre una regola firewall temporanea (ruolo "ScacchiASD regole firewall SQL", vedi `infra/crea-accesso-rilascio-database.ps1`).
 
 ## Azure
 
@@ -116,8 +116,17 @@ Tutto sta nel gruppo di risorse `rg-scacchiasd` (Italy North):
 Staging è stato creato con `infra/crea-staging.ps1`: lo script documenta cosa esiste su Azure e su GitHub (environment `staging`). In seguito: `staging` si pubblica da `main`, `production` solo dalle etichette `v…`.
 
 Limiti del piano gratuito:
-- App: 60 minuti di CPU al giorno; l'app si spegne dopo circa 20 minuti senza visite e la prima pagina dopo è lenta (circa 2 minuti). Per evitarlo la Logic App `la-scacchiasd-sveglia` (creata con `infra/crea-sveglia.ps1`) chiama ogni 10 minuti `/api/info` di prod e staging: non usa il database, quindi non consuma le sue ore (non va mai usato `/api/stato`, che il database lo sveglia). Costo circa 0,20 € al mese. Cronologia: portale Azure → `la-scacchiasd-sveglia` → **Cronologia esecuzioni**.
+- App: 60 minuti di CPU al giorno; l'app si spegne dopo circa 20 minuti senza visite e la prima pagina dopo è lenta (circa 2 minuti). Per evitarlo la Logic App `la-scacchiasd-sveglia` (creata con `infra/crea-sveglia.ps1`) chiama ogni 10 minuti `/api/info` di prod e staging: non usa il database, quindi non consuma le sue ore (non va mai usato un indirizzo che legge il database, come `/api/soci`). Costo circa 0,20 € al mese. Cronologia: portale Azure → `la-scacchiasd-sveglia` → **Cronologia esecuzioni**.
 - Database: va in pausa dopo 60 minuti senza uso (fisso con l'offerta gratuita). Quota di 100.000 secondi vCore al mese, circa 55 ore di database acceso; se finisce, il database si sospende fino al mese successivo. Ogni database (staging e prod) ha la sua quota.
+
+### Protezione del form pubblico
+
+Il form di iscrizione è aperto a tutti, quindi è protetto da:
+- riquadro "non sono un robot" di **Cloudflare Turnstile** (gratuito). Un solo widget per staging e prod, con i due indirizzi azurewebsites.net tra i nomi di dominio. Chiave del sito (pubblica) in `appsettings.json` → `AntiRobot:ChiaveSito`; chiave segreta **solo** nelle impostazioni dell'app su Azure (Impostazioni → Variabili di ambiente) come `AntiRobot__ChiaveSegreta`, mai nel codice. Senza chiave segreta il form rifiuta tutte le richieste. In dev ci sono le chiavi di test di Cloudflare, che passano sempre;
+- limite di 5 richieste all'ora per indirizzo internet (`Iscrizioni:LimiteOrario`);
+- testo dell'email fisso: chi compila sceglie solo il nome.
+
+L'area riservata (`/admin/soci`, lista con nomi ed email) è **spenta in prod** (`AreaRiservata:Attiva` = false in `appsettings.Production.json`) finché non c'è il login: in prod i dati si guardano da SSMS. Su staging è accesa: solo dati finti.
 
 ### Accesso ai database da SSMS
 

@@ -1,0 +1,39 @@
+label {
+  display: block;
+  font-size: 0.9rem;
+  margin-bottom: 6px;
+  color: var(--testo-tenue);
+}
+
+input {
+  display: block;
+  width: 100%;
+  font: inherit;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  border: 1px solid var(--bordo);
+  border-radius: 8px;
+  background: var(--sfondo);
+  color: var(--testo);
+}
+
+input:focus {
+  outline: 2px solid var(--primario);
+  outline-offset: -1px;
+}
+
+/* Il riquadro di Cloudflare e' largo 300px: su schermi stretti non deve uscire dalla card. */
+.anti-robot {
+  min-height: 65px;
+  margin-bottom: 12px;
+  max-width: 100%;
+  overflow: hidden;
+}
+
+form .errore {
+  margin: 0 0 12px;
+}
+
+.attesa {
+  margin-top: 12px;
+}

@@ -1,0 +1,44 @@
+<div class="barra">
+  <span class="area-riservata">Area riservata</span>
+  <a routerLink="/" class="torna">← Torna al modulo di iscrizione</a>
+</div>
+
+@if (disattivata()) {
+  <section class="card">
+    <p class="vuoto">L'area riservata non è ancora disponibile.</p>
+  </section>
+} @else {
+  <section class="card">
+    <h2>
+      Soci
+      @if (!caricamento() && !erroreLista()) {
+        <span class="conteggio">{{ soci().length }}</span>
+      }
+    </h2>
+
+    @if (caricamento()) {
+      <div class="caricamento" role="status">
+        <span class="rotella" aria-hidden="true"></span>
+        <span>{{
+          attesaLunga() ? 'Carico i soci… ancora qualche secondo' : 'Carico i soci…'
+        }}</span>
+      </div>
+    } @else if (erroreLista(); as messaggio) {
+      <p class="errore" role="alert">{{ messaggio }}</p>
+      <button type="button" class="riprova" (click)="caricaSoci()">Riprova</button>
+    } @else {
+      <ul>
+        @for (socio of soci(); track socio.id) {
+          <li>
+            <span class="nome">{{ socio.nome }}</span>
+            @if (socio.email) {
+              <span class="email">{{ socio.email }}</span>
+            }
+          </li>
+        } @empty {
+          <li class="vuoto">Nessun socio inserito.</li>
+        }
+      </ul>
+    }
+  </section>
+}

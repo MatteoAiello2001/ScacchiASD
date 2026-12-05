@@ -16,6 +16,9 @@ public class ScacchiASDContext(DbContextOptions<ScacchiASDContext> options) : Db
       entity.Property(s => s.Nome)
         .IsRequired()
         .HasMaxLength(Socio.NomeMaxLength);
+
+      entity.Property(s => s.Email)
+        .HasMaxLength(Socio.EmailMaxLength);
     });
   }
 }

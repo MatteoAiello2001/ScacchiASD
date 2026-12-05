@@ -6,6 +6,7 @@
   --testo: #1d1f1c;
   --testo-tenue: #62675f;
   --errore: #b00020;
+  --successo: #1d6b3a;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -17,6 +18,7 @@
     --testo: #e8eae6;
     --testo-tenue: #9ca39a;
     --errore: #ff6b7f;
+    --successo: #6fcf97;
   }
 }
 
@@ -34,4 +36,76 @@ body {
     sans-serif;
   background: var(--sfondo);
   color: var(--testo);
+}
+
+/* Elementi comuni alle pagine (form pubblico e area riservata). */
+.card {
+  background: var(--superficie);
+  border: 1px solid var(--bordo);
+  border-radius: 12px;
+  padding: 20px;
+  margin-bottom: 16px;
+}
+
+.card h2 {
+  margin: 0 0 16px;
+  font-size: 1.1rem;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+button {
+  font: inherit;
+  font-weight: 600;
+  padding: 10px 18px;
+  border: none;
+  border-radius: 8px;
+  background: var(--primario);
+  color: #fff;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.errore {
+  color: var(--errore);
+  margin: 12px 0 0;
+}
+
+.esito {
+  color: var(--successo);
+  margin: 12px 0 0;
+}
+
+.caricamento {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--testo-tenue);
+}
+
+.caricamento .rotella {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--bordo);
+  border-top-color: var(--primario);
+  border-radius: 50%;
+  animation: gira 0.8s linear infinite;
+}
+
+@keyframes gira {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .caricamento .rotella {
+    animation-duration: 2s;
+  }
 }
