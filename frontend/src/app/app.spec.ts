@@ -31,6 +31,12 @@ describe('App', () => {
     expect(el.querySelector('header h1')?.textContent).toContain('ScacchiASD');
   });
 
+  it('in fondo c e il link all area riservata e il logo riporta al form', async () => {
+    const el = (await crea('Production', 'v1.0.0')).nativeElement as HTMLElement;
+    expect(el.querySelector('footer a')?.getAttribute('href')).toBe('/admin/soci');
+    expect(el.querySelector('header a.home')?.getAttribute('href')).toBe('/');
+  });
+
   it('in staging mostra la scritta STAGING e la versione', async () => {
     const el = (await crea('Staging', 'v1.0.0-2-g9f42997')).nativeElement as HTMLElement;
     expect(el.querySelector('.ambiente')?.textContent).toContain('Staging');

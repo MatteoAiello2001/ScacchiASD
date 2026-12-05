@@ -113,3 +113,23 @@ h1 {
   color: #fff;
   cursor: pointer;
 }
+
+/* Logo e nome riportano alla pagina iniziale (il form). */
+.home {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: inherit;
+  text-decoration: none;
+}
+
+footer {
+  padding-top: 8px;
+  padding-bottom: 24px;
+  text-align: center;
+  font-size: 0.85rem;
+}
+
+footer a {
+  color: var(--testo-tenue);
+}

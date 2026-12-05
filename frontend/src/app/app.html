@@ -1,8 +1,10 @@
 @if (pronto()) {
   <header>
     <div class="contenuto">
-      <span class="logo" aria-hidden="true">♞</span>
-      <h1>ScacchiASD</h1>
+      <a routerLink="/" class="home">
+        <span class="logo" aria-hidden="true">♞</span>
+        <h1>ScacchiASD</h1>
+      </a>
       <div class="info">
         @if (ambiente(); as ambiente) {
           <span class="ambiente">{{ ambiente }}</span>
@@ -17,6 +19,13 @@
   <main class="contenuto">
     <router-outlet />
   </main>
+
+  <footer class="contenuto">
+    <!-- Ingresso discreto all area riservata (per ora senza login). -->
+    @if (!inAreaRiservata()) {
+      <a routerLink="/admin/soci">Area riservata</a>
+    }
+  </footer>
 } @else if (mostraCaricamento()) {
   <div class="avvio" role="status">
     <span class="avvio-logo" aria-hidden="true">♞</span>

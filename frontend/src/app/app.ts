@@ -1,7 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { RouterOutlet } from '@angular/router';
-import { catchError, finalize, of, timeout } from 'rxjs';
+import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
+import { catchError, filter, finalize, map, of, timeout } from 'rxjs';
 import { InfoService } from './services/info.service';
 import { StatoService } from './services/stato.service';
 
@@ -16,7 +16,7 @@ const ATTESA_LUNGA_MS = 10_000;
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet],
+  imports: [RouterOutlet, RouterLink],
   templateUrl: './app.html',
   styleUrl: './app.css',
 })
@@ -38,6 +38,16 @@ export class App {
   });
 
   protected readonly versione = computed(() => this.info()?.versione ?? '');
+
+  // Nell'area riservata il link "Area riservata" in fondo non serve (c'e' gia' "Torna al modulo").
+  private readonly router = inject(Router);
+  protected readonly inAreaRiservata = toSignal(
+    this.router.events.pipe(
+      filter((e) => e instanceof NavigationEnd),
+      map(() => this.router.url.startsWith('/admin')),
+    ),
+    { initialValue: false },
+  );
 
   // Schermata "Caricamento app": l'app compare solo quando il database e' pronto.
   protected readonly pronto = signal(false);

@@ -1,6 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { SociPage } from './soci';
 
 describe('SociPage', () => {
@@ -9,7 +10,7 @@ describe('SociPage', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [SociPage],
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
     }).compileComponents();
     http = TestBed.inject(HttpTestingController);
   });
@@ -18,8 +19,6 @@ describe('SociPage', () => {
     await fixture.whenStable();
     fixture.detectChanges();
   }
-
-  type Pagina = { nuovoNome: string; nuovaEmail: string; aggiungiSocio(): void };
 
   it('mostra i soci con la loro email', async () => {
     const fixture = TestBed.createComponent(SociPage);
@@ -68,69 +67,14 @@ describe('SociPage', () => {
     expect(el.querySelector('li .nome')?.textContent).toContain('Mario Rossi');
   });
 
-  it('salva nome ed email, aggiunge il socio alla lista e conferma l invio', async () => {
-    const fixture = TestBed.createComponent(SociPage);
-    http.expectOne('/api/soci').flush([{ id: 1, nome: 'Zeno Bianchi', email: null }]);
-    await aggiorna(fixture);
-
-    const pagina = fixture.componentInstance as unknown as Pagina;
-    pagina.nuovoNome = 'Anna Verdi';
-    pagina.nuovaEmail = 'anna@esempio.it';
-    pagina.aggiungiSocio();
-    const richiesta = http.expectOne({ method: 'POST', url: '/api/soci' });
-    expect(richiesta.request.body).toEqual({ nome: 'Anna Verdi', email: 'anna@esempio.it' });
-    richiesta.flush({
-      socio: { id: 2, nome: 'Anna Verdi', email: 'anna@esempio.it' },
-      emailInviata: true,
-    });
-    await aggiorna(fixture);
-
-    const el = fixture.nativeElement as HTMLElement;
-    const nomi = Array.from(el.querySelectorAll('li .nome')).map((n) => n.textContent?.trim());
-    expect(nomi).toEqual(['Anna Verdi', 'Zeno Bianchi']);
-    expect(el.querySelector('.esito')?.textContent).toContain('email inviata a anna@esempio.it');
-    expect(pagina.nuovoNome).toBe('');
-    expect(pagina.nuovaEmail).toBe('');
-  });
-
-  it('se l email non parte il socio resta salvato e lo dice', async () => {
+  it('mostra la scritta Area riservata', async () => {
     const fixture = TestBed.createComponent(SociPage);
     http.expectOne('/api/soci').flush([]);
     await aggiorna(fixture);
 
-    const pagina = fixture.componentInstance as unknown as Pagina;
-    pagina.nuovoNome = 'Anna Verdi';
-    pagina.nuovaEmail = 'anna@esempio.it';
-    pagina.aggiungiSocio();
-    http.expectOne({ method: 'POST', url: '/api/soci' }).flush({
-      socio: { id: 2, nome: 'Anna Verdi', email: 'anna@esempio.it' },
-      emailInviata: false,
-    });
-    await aggiorna(fixture);
-
     const el = fixture.nativeElement as HTMLElement;
-    expect(el.querySelector('li .nome')?.textContent).toContain('Anna Verdi');
-    expect(el.querySelector('.errore')?.textContent).toContain("l'email non è stata inviata");
-  });
-
-  it('se il salvataggio fallisce nome ed email restano nei campi', async () => {
-    const fixture = TestBed.createComponent(SociPage);
-    http.expectOne('/api/soci').flush([]);
-    await aggiorna(fixture);
-
-    const pagina = fixture.componentInstance as unknown as Pagina;
-    pagina.nuovoNome = 'Anna Verdi';
-    pagina.nuovaEmail = 'anna@esempio.it';
-    pagina.aggiungiSocio();
-    http
-      .expectOne({ method: 'POST', url: '/api/soci' })
-      .flush('errore', { status: 500, statusText: 'Errore' });
-    await aggiorna(fixture);
-
-    expect((fixture.nativeElement as HTMLElement).querySelector('.errore')?.textContent).toContain(
-      'Impossibile salvare il socio',
-    );
-    expect(pagina.nuovoNome).toBe('Anna Verdi');
-    expect(pagina.nuovaEmail).toBe('anna@esempio.it');
+    expect(el.querySelector('.area-riservata')?.textContent).toContain('Area riservata');
+    expect(el.querySelector('form')).toBeNull();
+    expect(el.querySelector('a.torna')?.getAttribute('href')).toBe('/');
   });
 });
