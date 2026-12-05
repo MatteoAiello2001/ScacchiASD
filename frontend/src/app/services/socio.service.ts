@@ -25,7 +25,7 @@ export class SocioService {
     return this.http.get<Socio[]>(this.apiUrl);
   }
 
-  creaSocio(nome: string, email: string): Observable<SocioCreato> {
-    return this.http.post<SocioCreato>(this.apiUrl, { nome, email });
+  creaSocio(nome: string, email: string, tokenAntiRobot: string): Observable<SocioCreato> {
+    return this.http.post<SocioCreato>(this.apiUrl, { nome, email, tokenAntiRobot });
   }
 }

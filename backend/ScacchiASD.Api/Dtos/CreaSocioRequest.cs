@@ -10,4 +10,8 @@ public record CreaSocioRequest(
   [Required(AllowEmptyStrings = false)]
   [EmailAddress]
   [StringLength(Socio.EmailMaxLength)]
-  string Email);
+  string Email,
+  // Token del riquadro "non sono un robot" (vedi Services/VerificaAntiRobot.cs).
+  [Required(AllowEmptyStrings = false)]
+  [StringLength(2048)]
+  string TokenAntiRobot);

@@ -119,6 +119,15 @@ Limiti del piano gratuito:
 - App: 60 minuti di CPU al giorno; l'app si spegne dopo circa 20 minuti senza visite e la prima pagina dopo è lenta (circa 2 minuti). Per evitarlo la Logic App `la-scacchiasd-sveglia` (creata con `infra/crea-sveglia.ps1`) chiama ogni 10 minuti `/api/info` di prod e staging: non usa il database, quindi non consuma le sue ore (non va mai usato un indirizzo che legge il database, come `/api/soci`). Costo circa 0,20 € al mese. Cronologia: portale Azure → `la-scacchiasd-sveglia` → **Cronologia esecuzioni**.
 - Database: va in pausa dopo 60 minuti senza uso (fisso con l'offerta gratuita). Quota di 100.000 secondi vCore al mese, circa 55 ore di database acceso; se finisce, il database si sospende fino al mese successivo. Ogni database (staging e prod) ha la sua quota.
 
+### Protezione del form pubblico
+
+Il form di iscrizione è aperto a tutti, quindi è protetto da:
+- riquadro "non sono un robot" di **Cloudflare Turnstile** (gratuito). Un solo widget per staging e prod, con i due indirizzi azurewebsites.net tra i nomi di dominio. Chiave del sito (pubblica) in `appsettings.json` → `AntiRobot:ChiaveSito`; chiave segreta **solo** nelle impostazioni dell'app su Azure (Impostazioni → Variabili di ambiente) come `AntiRobot__ChiaveSegreta`, mai nel codice. Senza chiave segreta il form rifiuta tutte le richieste. In dev ci sono le chiavi di test di Cloudflare, che passano sempre;
+- limite di 5 richieste all'ora per indirizzo internet (`Iscrizioni:LimiteOrario`);
+- testo dell'email fisso: chi compila sceglie solo il nome.
+
+L'area riservata (`/admin/soci`, lista con nomi ed email) è **spenta in prod** (`AreaRiservata:Attiva` = false in `appsettings.Production.json`) finché non c'è il login: in prod i dati si guardano da SSMS. Su staging è accesa: solo dati finti.
+
 ### Accesso ai database da SSMS
 
 | Campo          | Valore |

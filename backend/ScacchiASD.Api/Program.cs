@@ -19,6 +19,8 @@ builder.Services.AddSingleton(sp => new EmailClient(
     ? new AzureCliCredential()
     : new ManagedIdentityCredential(ManagedIdentityId.SystemAssigned)));
 builder.Services.AddScoped<InvioEmail>();
+builder.Services.AddHttpClient<VerificaAntiRobot>();
+builder.Services.AggiungiLimiteIscrizioni(builder.Configuration);
 
 // Stringa di connessione: appsettings.<Ambiente>.json (Development, Staging, Production).
 // Su Azure non c'e' nessuna password: l'app entra nel database con la sua identita' gestita di Azure.
@@ -53,6 +55,7 @@ if (app.Environment.IsDevelopment())
 app.UseDefaultFiles();
 app.UseStaticFiles();
 
+app.UseRateLimiter();
 app.UseAuthorization();
 app.MapControllers();
 

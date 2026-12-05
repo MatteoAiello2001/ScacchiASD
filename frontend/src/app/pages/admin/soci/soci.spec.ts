@@ -15,13 +15,22 @@ describe('SociPage', () => {
     http = TestBed.inject(HttpTestingController);
   });
 
+  // Prima di caricare la lista la pagina chiede a /api/info se l'area riservata e' attiva.
+  function crea(areaRiservata = true) {
+    const fixture = TestBed.createComponent(SociPage);
+    http
+      .expectOne('/api/info')
+      .flush({ ambiente: 'Staging', versione: 'v1', chiaveAntiRobot: '', areaRiservata });
+    return fixture;
+  }
+
   async function aggiorna(fixture: { whenStable(): Promise<unknown>; detectChanges(): void }) {
     await fixture.whenStable();
     fixture.detectChanges();
   }
 
   it('mostra i soci con la loro email', async () => {
-    const fixture = TestBed.createComponent(SociPage);
+    const fixture = crea();
     http.expectOne('/api/soci').flush([{ id: 1, nome: 'Mario Rossi', email: 'mario@esempio.it' }]);
     await aggiorna(fixture);
 
@@ -32,7 +41,7 @@ describe('SociPage', () => {
   });
 
   it('un socio senza email mostra solo il nome', async () => {
-    const fixture = TestBed.createComponent(SociPage);
+    const fixture = crea();
     http.expectOne('/api/soci').flush([{ id: 1, nome: 'Vecchio Socio', email: null }]);
     await aggiorna(fixture);
 
@@ -42,7 +51,7 @@ describe('SociPage', () => {
   });
 
   it('mentre carica mostra il caricamento e non il conteggio', async () => {
-    const fixture = TestBed.createComponent(SociPage);
+    const fixture = crea();
     fixture.detectChanges();
 
     const el = fixture.nativeElement as HTMLElement;
@@ -53,7 +62,7 @@ describe('SociPage', () => {
 
   it('se il caricamento dura avvisa che sta ancora lavorando', () => {
     vi.useFakeTimers();
-    const fixture = TestBed.createComponent(SociPage);
+    const fixture = crea();
     fixture.detectChanges();
     vi.advanceTimersByTime(10_000);
     fixture.detectChanges();
@@ -65,7 +74,7 @@ describe('SociPage', () => {
   });
 
   it('se il caricamento fallisce mostra l errore e Riprova ricarica la lista', async () => {
-    const fixture = TestBed.createComponent(SociPage);
+    const fixture = crea();
     http.expectOne('/api/soci').flush('errore', { status: 500, statusText: 'Errore' });
     await aggiorna(fixture);
 
@@ -81,7 +90,7 @@ describe('SociPage', () => {
   });
 
   it('mostra la scritta Area riservata', async () => {
-    const fixture = TestBed.createComponent(SociPage);
+    const fixture = crea();
     http.expectOne('/api/soci').flush([]);
     await aggiorna(fixture);
 
@@ -89,5 +98,14 @@ describe('SociPage', () => {
     expect(el.querySelector('.area-riservata')?.textContent).toContain('Area riservata');
     expect(el.querySelector('form')).toBeNull();
     expect(el.querySelector('a.torna')?.getAttribute('href')).toBe('/');
+  });
+
+  it('dove l area riservata e spenta non chiede la lista e lo dice', async () => {
+    const fixture = crea(false);
+    await aggiorna(fixture);
+
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.textContent).toContain('non è ancora disponibile');
+    http.expectNone('/api/soci');
   });
 });

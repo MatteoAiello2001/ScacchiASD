@@ -5,16 +5,12 @@ label {
   color: var(--testo-tenue);
 }
 
-.riga {
-  display: flex;
-  gap: 8px;
-}
-
 input {
-  flex: 1;
-  min-width: 0;
+  display: block;
+  width: 100%;
   font: inherit;
   padding: 10px 12px;
+  margin-bottom: 12px;
   border: 1px solid var(--bordo);
   border-radius: 8px;
   background: var(--sfondo);
@@ -26,15 +22,16 @@ input:focus {
   outline-offset: -1px;
 }
 
-#nome {
-  width: 100%;
+/* Il riquadro di Cloudflare e' largo 300px: su schermi stretti non deve uscire dalla card. */
+.anti-robot {
+  min-height: 65px;
   margin-bottom: 12px;
+  max-width: 100%;
+  overflow: hidden;
 }
 
-@media (max-width: 480px) {
-  .riga {
-    flex-direction: column;
-  }
+form .errore {
+  margin: 0 0 12px;
 }
 
 .attesa {

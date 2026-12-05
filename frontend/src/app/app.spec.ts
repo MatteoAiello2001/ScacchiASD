@@ -15,9 +15,11 @@ describe('App', () => {
     http = TestBed.inject(HttpTestingController);
   });
 
-  async function crea(ambiente: string, versione: string) {
+  async function crea(ambiente: string, versione: string, areaRiservata = true) {
     const fixture = TestBed.createComponent(App);
-    http.expectOne('/api/info').flush({ ambiente, versione });
+    http
+      .expectOne('/api/info')
+      .flush({ ambiente, versione, chiaveAntiRobot: 'chiave', areaRiservata });
     await fixture.whenStable();
     fixture.detectChanges();
     return fixture;
@@ -33,6 +35,11 @@ describe('App', () => {
     const el = (await crea('Production', 'v1.0.0')).nativeElement as HTMLElement;
     expect(el.querySelector('footer a')?.getAttribute('href')).toBe('/admin/soci');
     expect(el.querySelector('header a.home')?.getAttribute('href')).toBe('/');
+  });
+
+  it('dove l area riservata e spenta non c e il link', async () => {
+    const el = (await crea('Production', 'v1.0.0', false)).nativeElement as HTMLElement;
+    expect(el.querySelector('footer a')).toBeNull();
   });
 
   it('in staging mostra la scritta STAGING e la versione', async () => {

@@ -29,6 +29,9 @@ export class App {
 
   protected readonly versione = computed(() => this.info()?.versione ?? '');
 
+  // Link all'area riservata solo dove e' attiva (spenta in prod finche' non c'e' il login).
+  protected readonly areaRiservata = computed(() => this.info()?.areaRiservata ?? false);
+
   // Nell'area riservata il link "Area riservata" in fondo non serve (c'e' gia' "Torna al modulo").
   private readonly router = inject(Router);
   protected readonly inAreaRiservata = toSignal(

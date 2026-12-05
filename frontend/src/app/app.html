@@ -21,7 +21,7 @@
 
 <footer class="contenuto">
   <!-- Ingresso discreto all area riservata (per ora senza login). -->
-  @if (!inAreaRiservata()) {
+  @if (areaRiservata() && !inAreaRiservata()) {
     <a routerLink="/admin/soci">Area riservata</a>
   }
 </footer>

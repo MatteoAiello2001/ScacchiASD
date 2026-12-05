@@ -13,20 +13,33 @@
     />
 
     <label for="email">Email</label>
-    <div class="riga">
-      <input
-        id="email"
-        type="email"
-        name="email"
-        placeholder="Es. mario.rossi@email.it"
-        autocomplete="off"
-        [maxlength]="emailMaxLength"
-        [(ngModel)]="nuovaEmail"
-      />
-      <button type="submit" [disabled]="invioInCorso() || !nuovoNome.trim() || !nuovaEmail.trim()">
-        {{ invioInCorso() ? 'Salvo...' : 'Aggiungi' }}
-      </button>
-    </div>
+    <input
+      id="email"
+      type="email"
+      name="email"
+      placeholder="Es. mario.rossi@email.it"
+      autocomplete="off"
+      [maxlength]="emailMaxLength"
+      [(ngModel)]="nuovaEmail"
+    />
+
+    <!-- Riquadro "non sono un robot" (Cloudflare Turnstile). -->
+    <div #antiRobot class="anti-robot"></div>
+    @if (erroreAntiRobot()) {
+      <p class="errore" role="alert">
+        Impossibile caricare la verifica "non sono un robot". Ricarica la pagina.
+      </p>
+    }
+    @if (antiRobotMancante()) {
+      <p class="errore" role="alert">Il modulo non è disponibile al momento.</p>
+    }
+
+    <button
+      type="submit"
+      [disabled]="invioInCorso() || !tokenAntiRobot() || !nuovoNome.trim() || !nuovaEmail.trim()"
+    >
+      {{ invioInCorso() ? 'Salvo...' : 'Aggiungi' }}
+    </button>
   </form>
 
   @if (invioInCorso() && attesaLunga()) {
