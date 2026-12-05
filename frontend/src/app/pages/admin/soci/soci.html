@@ -14,7 +14,7 @@
   @if (caricamento()) {
     <div class="caricamento" role="status">
       <span class="rotella" aria-hidden="true"></span>
-      <span>Carico i soci…</span>
+      <span>{{ attesaLunga() ? 'Carico i soci… ancora qualche secondo' : 'Carico i soci…' }}</span>
     </div>
   } @else if (erroreLista(); as messaggio) {
     <p class="errore" role="alert">{{ messaggio }}</p>

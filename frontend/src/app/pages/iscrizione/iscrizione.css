@@ -36,3 +36,7 @@ input:focus {
     flex-direction: column;
   }
 }
+
+.attesa {
+  margin-top: 12px;
+}

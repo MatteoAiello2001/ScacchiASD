@@ -56,6 +56,21 @@ describe('IscrizionePage', () => {
     expect(pagina.nuovaEmail).toBe('');
   });
 
+  it('se il salvataggio dura avvisa che sta ancora lavorando', () => {
+    vi.useFakeTimers();
+    const { fixture } = compila('Anna Verdi', 'anna@esempio.it');
+    vi.advanceTimersByTime(10_000);
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('.attesa')?.textContent).toContain('Ancora qualche secondo');
+    http.expectOne({ method: 'POST', url: '/api/soci' }).flush({
+      socio: { id: 2, nome: 'Anna Verdi', email: 'anna@esempio.it' },
+      emailInviata: true,
+    });
+    vi.useRealTimers();
+  });
+
   it('se l email non parte il socio resta salvato e lo dice', async () => {
     const { fixture } = compila('Anna Verdi', 'anna@esempio.it');
     http.expectOne({ method: 'POST', url: '/api/soci' }).flush({

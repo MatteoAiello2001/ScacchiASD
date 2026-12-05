@@ -29,6 +29,13 @@
     </div>
   </form>
 
+  @if (invioInCorso() && attesaLunga()) {
+    <div class="caricamento attesa" role="status">
+      <span class="rotella" aria-hidden="true"></span>
+      <span>Ancora qualche secondo…</span>
+    </div>
+  }
+
   @if (esito(); as e) {
     <p [class]="e.ok ? 'esito' : 'errore'" role="status">{{ e.testo }}</p>
   }

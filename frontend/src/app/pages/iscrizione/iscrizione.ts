@@ -1,11 +1,8 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { finalize, timeout } from 'rxjs';
+import { ATTESA_LUNGA_MS, TEMPO_MASSIMO_MS } from '../../services/attesa';
 import { SocioService } from '../../services/socio.service';
-
-// Rete di sicurezza: di norma il database e' gia' sveglio (lo sveglia la schermata
-// "Caricamento app"), ma se non risponde la chiamata aspetta fino a 1 minuto prima dell'errore.
-const TEMPO_MASSIMO_MS = 60_000;
 
 // Pagina pubblica: e' la prima cosa che vede chi apre il sito.
 @Component({
@@ -21,6 +18,7 @@ export class IscrizionePage {
   protected readonly emailMaxLength = 254;
 
   protected readonly invioInCorso = signal(false);
+  protected readonly attesaLunga = signal(false);
   protected readonly erroreInvio = signal<string | null>(null);
   // Esito dopo il salvataggio: se l'email e' partita oppure no.
   protected readonly esito = signal<{ testo: string; ok: boolean } | null>(null);
@@ -36,12 +34,17 @@ export class IscrizionePage {
     this.invioInCorso.set(true);
     this.erroreInvio.set(null);
     this.esito.set(null);
+    this.attesaLunga.set(false);
+    const lunga = setTimeout(() => this.attesaLunga.set(true), ATTESA_LUNGA_MS);
 
     this.socioService
       .creaSocio(nome, email)
       .pipe(
         timeout(TEMPO_MASSIMO_MS),
-        finalize(() => this.invioInCorso.set(false)),
+        finalize(() => {
+          clearTimeout(lunga);
+          this.invioInCorso.set(false);
+        }),
       )
       .subscribe({
         next: ({ emailInviata }) => {

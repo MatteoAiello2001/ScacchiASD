@@ -25,23 +25,21 @@ builder.Services.AddScoped<InvioEmail>();
 builder.Services.AddDbContext<ScacchiASDContext>(options =>
   options.UseSqlServer(
     builder.Configuration.GetConnectionString("ScacchiASD"),
-    // Il database gratuito di Azure va in pausa dopo 60 minuti senza uso e ci mette fino a circa
-    // un minuto a ripartire. Il collegamento aspetta fino a 60 secondi (Connect Timeout=60 nelle
-    // stringhe di connessione di staging e prod) e, se scade comunque, riprova invece di dare errore:
+    // Il database gratuito di Azure va in pausa dopo 60 minuti senza uso e per ripartire ci mette circa
+    // un minuto, a volte di piu': intanto risponde "non disponibile" (errore 40613) o non risponde
+    // (Connect Timeout=60 nelle stringhe di staging e prod). EF riprova fino a 6 volte, cioe' circa
+    // 2 minuti e mezzo in tutto: entro il limite del sito (3 minuti) e di Azure (circa 4 minuti).
     // -2 e' il codice del "tempo scaduto", che EF di base non considera da riprovare.
     sql => sql.EnableRetryOnFailure(
-      maxRetryCount: 3,
+      maxRetryCount: 6,
       maxRetryDelay: TimeSpan.FromSeconds(10),
       errorNumbersToAdd: [-2])));
 
 var app = builder.Build();
 
-// Fuori dal dev le migration le applica l'app all'avvio. In dev si lanciano a mano (vedi README).
-if (!app.Environment.IsDevelopment())
-{
-  using var scope = app.Services.CreateScope();
-  scope.ServiceProvider.GetRequiredService<ScacchiASDContext>().Database.Migrate();
-}
+// Le migration (modifiche alle tabelle) NON partono all'avvio dell'app: le applica il rilascio
+// (deploy.yml, passo "Aggiorna database"). Cosi' quando Azure riavvia l'app il database resta in
+// pausa e non consuma ore gratuite. In dev si lanciano a mano (vedi README).
 
 if (app.Environment.IsDevelopment())
 {

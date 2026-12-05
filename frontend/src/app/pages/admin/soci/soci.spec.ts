@@ -51,6 +51,19 @@ describe('SociPage', () => {
     http.expectOne('/api/soci').flush([]);
   });
 
+  it('se il caricamento dura avvisa che sta ancora lavorando', () => {
+    vi.useFakeTimers();
+    const fixture = TestBed.createComponent(SociPage);
+    fixture.detectChanges();
+    vi.advanceTimersByTime(10_000);
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('.caricamento')?.textContent).toContain('ancora qualche secondo');
+    http.expectOne('/api/soci').flush([]);
+    vi.useRealTimers();
+  });
+
   it('se il caricamento fallisce mostra l errore e Riprova ricarica la lista', async () => {
     const fixture = TestBed.createComponent(SociPage);
     http.expectOne('/api/soci').flush('errore', { status: 500, statusText: 'Errore' });
