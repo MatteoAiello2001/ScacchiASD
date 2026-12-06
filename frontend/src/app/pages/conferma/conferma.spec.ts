@@ -182,11 +182,34 @@ describe('ConfermaPage', () => {
     fixture.detectChanges();
 
     const el = fixture.nativeElement as HTMLElement;
-    expect(el.querySelector('.attesa')?.textContent).toContain('Ancora qualche secondo');
+    expect(el.querySelector('.attesa')?.textContent).toContain('Il sistema si sta avviando');
     expect(pulsante(fixture).disabled).toBe(true);
     http
       .expectOne({ method: 'POST', url: '/api/soci/conferma' })
       .flush({ nome: 'Anna Verdi', giaConfermata: false });
     vi.useRealTimers();
+  });
+
+  it('troppe richieste da questa connessione: lo dice', async () => {
+    const fixture = await apriPronta();
+    pulsante(fixture).click();
+    http
+      .expectOne({ method: 'POST', url: '/api/soci/conferma' })
+      .flush('troppe', { status: 429, statusText: 'Too Many Requests' });
+    await aggiorna(fixture);
+
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('.errore')?.textContent).toContain('Troppe richieste');
+  });
+
+  it('doppio clic sul pulsante: una sola richiesta', async () => {
+    const fixture = await apriPronta();
+    const pagina = fixture.componentInstance as unknown as { conferma(): void };
+    pagina.conferma();
+    pagina.conferma();
+
+    http.expectOne({ method: 'POST', url: '/api/soci/conferma' });
+    fixture.detectChanges();
+    expect(pulsante(fixture).disabled).toBe(true);
   });
 });

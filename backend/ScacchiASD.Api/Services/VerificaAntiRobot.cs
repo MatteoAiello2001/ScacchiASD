@@ -15,8 +15,8 @@ public class VerificaAntiRobot(HttpClient http, IConfiguration configurazione, I
     var segreta = configurazione["AntiRobot:ChiaveSegreta"];
     if (string.IsNullOrWhiteSpace(segreta))
     {
-      // Senza chiave il form resta chiuso: meglio bloccato che senza protezione.
-      log.LogError("Manca l'impostazione AntiRobot:ChiaveSegreta: richieste di iscrizione rifiutate.");
+      // Senza chiave form, conferma e lista restano chiusi: meglio bloccati che senza protezione.
+      log.LogError("Manca l'impostazione AntiRobot:ChiaveSegreta: tutte le verifiche anti-robot rifiutate.");
       return false;
     }
 

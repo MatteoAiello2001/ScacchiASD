@@ -3,8 +3,11 @@
   margin-bottom: 12px;
 }
 
-/* Il riquadro di Cloudflare e' largo 300px: su schermi stretti non deve uscire dalla card. */
+/* Centrato nella card; su schermi stretti il componente usa il formato compatto, e comunque
+   il riquadro non esce dalla card. */
 .riquadro {
+  display: flex;
+  justify-content: center;
   min-height: 65px;
   max-width: 100%;
   overflow: hidden;

@@ -126,7 +126,7 @@ Il form di iscrizione, la pagina di conferma dell'email e la lista dei soci (dov
 - riquadro "non sono un robot" di **Cloudflare Turnstile** (gratuito), lo stesso componente in tutte e tre le pagine (`app-anti-robot`). Il server verifica il token con Cloudflare **prima** di toccare il database: così i programmi automatici non lo svegliano. Un solo widget per staging e prod, con i due indirizzi azurewebsites.net tra i nomi di dominio. Chiave del sito (pubblica) in `appsettings.json` → `AntiRobot:ChiaveSito`; chiave segreta **solo** nelle impostazioni dell'app su Azure (Impostazioni → Variabili di ambiente) come `AntiRobot__ChiaveSegreta`, mai nel codice. Senza chiave segreta il server rifiuta tutte le richieste. In dev ci sono le chiavi di test di Cloudflare, che passano sempre;
 - limiti per indirizzo internet: 5 iscrizioni all'ora (`Iscrizioni:LimiteOrario`) e 30 richieste all'ora tra conferme e lista (`Iscrizioni:LimiteOrarioDatabase`);
 - massimo 3 richieste di iscrizione al giorno con la stessa email;
-- testo dell'email fisso: chi compila sceglie solo il nome.
+- testo dell'email fisso: chi compila sceglie solo nome ed email, e il nome può contenere solo lettere, spazi, apostrofi e trattini (niente link o indirizzi, controllato dal server).
 
 ### Conferma dell'email
 
@@ -134,7 +134,8 @@ Dopo l'iscrizione parte un'email con il pulsante **Conferma la tua email**, che 
 - La pagina non conferma da sola all'apertura: servono il "non sono un robot" e il clic su **Conferma la mia email**. Antivirus e anteprime dei programmi di posta aprono i link per controllarli e confermerebbero al posto della persona.
 - Il codice è di 43 caratteri casuali; nel database c'è solo la sua impronta (SHA-256), quindi chi legge il database non può confermare. Per ora il link non scade.
 - Nella tabella `Soci`: `EmailConfermata` (0/1), `DataRichiesta` e `DataConferma` (vuote per i soci inseriti prima della conferma).
-- Se l'email non parte la richiesta resta salvata (da confermare) e il sito dice di riprovare.
+- Nell'email c'è il riepilogo dei dati inseriti ("I tuoi dati": Nome, Email), come la ricevuta di un modulo online. Per un campo nuovo del form si aggiunge una riga al riepilogo in `SociController.Create`.
+- Se l'email non parte la richiesta resta salvata (da confermare) e il sito dice di riprovare. Nel log c'è l'errore ma non l'indirizzo.
 
 L'area riservata (`/admin/soci`, lista con nomi ed email) è **spenta in prod** (`AreaRiservata:Attiva` = false in `appsettings.Production.json`) finché non c'è il login: in prod i dati si guardano da SSMS. Su staging è accesa: solo dati finti.
 

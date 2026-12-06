@@ -66,12 +66,7 @@
       <app-anti-robot (token)="tokenRicevuto($event)" />
 
       @if (caricamento()) {
-        <div class="caricamento" role="status">
-          <span class="rotella" aria-hidden="true"></span>
-          <span>{{
-            attesaLunga() ? 'Carico i soci… ancora qualche secondo' : 'Carico i soci…'
-          }}</span>
-        </div>
+        <app-attesa [fase]="attesa.fase()" testo="Carico i soci…" />
       } @else if (erroreLista(); as messaggio) {
         <p class="errore" role="alert">{{ messaggio }}</p>
         <button type="button" class="riprova" [disabled]="!tokenAntiRobot()" (click)="caricaSoci()">

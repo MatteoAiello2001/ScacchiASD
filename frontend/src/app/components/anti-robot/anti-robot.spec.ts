@@ -93,4 +93,31 @@ describe('AntiRobotComponent', () => {
       'Ricarica la pagina',
     );
   });
+
+  it('uscendo dalla pagina il riquadro viene tolto', async () => {
+    const { fixture } = crea();
+    info('chiave');
+    await aggiorna(fixture);
+
+    fixture.destroy();
+    expect(antiRobot.tolto).toBe(1);
+  });
+
+  it('se lo spazio e meno di 300px usa il formato compatto', async () => {
+    const { fixture } = crea();
+    const riquadro = (fixture.nativeElement as HTMLElement).querySelector('.riquadro')!;
+    Object.defineProperty(riquadro, 'clientWidth', { value: 250 });
+    info('chiave');
+    await aggiorna(fixture);
+    expect(antiRobot.compatto).toBe(true);
+  });
+
+  it('con spazio sufficiente usa il formato normale', async () => {
+    const { fixture } = crea();
+    const riquadro = (fixture.nativeElement as HTMLElement).querySelector('.riquadro')!;
+    Object.defineProperty(riquadro, 'clientWidth', { value: 400 });
+    info('chiave');
+    await aggiorna(fixture);
+    expect(antiRobot.compatto).toBe(false);
+  });
 });

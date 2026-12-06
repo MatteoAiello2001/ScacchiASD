@@ -86,6 +86,12 @@ public class SociController(
       ModelState.AddModelError(nameof(request.Nome), "Il nome non può essere vuoto.");
       return ValidationProblem(ModelState);
     }
+    // Il nome finisce nell'email: niente link o indirizzi (vedi Services/NomeSocio.cs).
+    if (!NomeSocio.Valido(nome))
+    {
+      ModelState.AddModelError(nameof(request.Nome), NomeSocio.Errore);
+      return ValidationProblem(ModelState);
+    }
 
     // Prima del database: un robot respinto non sveglia il database e non manda email.
     if (!await NonERobot(request.TokenAntiRobot, ct)) return AntiRobotNonSuperato();
@@ -115,17 +121,20 @@ public class SociController(
     context.Soci.Add(socio);
     await context.SaveChangesAsync(ct);
 
-    // Testo fisso (cambia solo il nome): il form non si puo' usare per mandare messaggi a piacere.
-    // Il link porta alla pagina /conferma del sito, dove la persona conferma con un pulsante.
-    // Se l'email non parte, la richiesta resta salvata (da confermare).
+    // Testo fisso: dal form arrivano solo nome (solo lettere, vedi NomeSocio) ed email, quindi
+    // non si puo' usare per mandare messaggi a piacere. Il riepilogo mostra i dati inseriti: per un
+    // campo nuovo del form si aggiunge una riga. Il link porta alla pagina /conferma del sito, dove
+    // la persona conferma con un pulsante. Se l'email non parte, la richiesta resta salvata.
     var emailInviata = await invioEmail.InviaAsync(
       email,
-      "Conferma la tua richiesta di iscrizione - ASD Scacchi Cinisello",
-      $"Ciao {nome},\n\nabbiamo ricevuto la tua richiesta di iscrizione all'ASD Scacchi Cinisello.\n"
-        + "Per completarla conferma il tuo indirizzo email:",
-      ct,
-      new PulsanteEmail("Conferma la tua email", $"{sito}/conferma?codice={codice}"),
-      "Se non hai fatto tu la richiesta, ignora questa email.");
+      new ContenutoEmail(
+        "Conferma la tua richiesta di iscrizione - ASD Scacchi Cinisello",
+        $"Ciao {nome},\n\nabbiamo ricevuto la tua richiesta di iscrizione all'ASD Scacchi Cinisello.\n"
+          + "Per completarla conferma il tuo indirizzo email con il pulsante qui sotto.",
+        Riepilogo: [new RigaRiepilogo("Nome", nome), new RigaRiepilogo("Email", email)],
+        Pulsante: new PulsanteEmail("Conferma la tua email", $"{sito}/conferma?codice={codice}"),
+        TestoDopo: "Se non hai fatto tu la richiesta, ignora questa email."),
+      ct);
 
     var dto = ADto(socio);
     return CreatedAtAction(nameof(GetById), new { id = dto.Id }, new SocioCreatoDto(dto, emailInviata));

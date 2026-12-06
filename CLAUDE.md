@@ -18,6 +18,7 @@ si aggiunge qui nella stessa PR.
 - Ogni comportamento nuovo ha i suoi test, compresi i casi di errore. Il backend per ora non ha un progetto
   di test (SCAC-1): finche' non c'e', le modifiche al backend si provano a mano in locale e la prova si scrive nella PR.
 - Prima del push: `dotnet format`, `dotnet build`, `npm run format:check`, `npm run build`, `npm run test:ci` (vedi README).
+- Dopo ogni commit di correzione si aggiorna la descrizione della PR: deve descrivere il codice che verra' unito.
 
 ## Sicurezza e privacy
 - Mai chiavi, password o segreti nel codice, nei file di configurazione o in chat: solo nelle impostazioni
@@ -31,6 +32,9 @@ si aggiunge qui nella stessa PR.
   persona (pulsante), perche' antivirus e anteprime aprono i link da soli. L'indirizzo del sito nei link viene da
   `Sito:Indirizzo`, mai dalla richiesta (che si puo' falsificare).
 - Le email partono solo con testo fisso: chi compila un form non deve poterne scrivere il contenuto.
+  I campi del form che finiscono nell'email accettano solo caratteri che non formano link o indirizzi
+  (es. nome: solo lettere, spazi, apostrofi e trattini), controllati dal server.
+- Mai dati personali nei log, nemmeno negli errori (es. l'indirizzo a cui un'email non e' partita).
 - Sul database di staging solo dati finti.
 
 ## Database e costi Azure
@@ -47,4 +51,7 @@ si aggiunge qui nella stessa PR.
 ## Interfaccia
 - Da ogni pagina si deve poter tornare indietro: nessun vicolo cieco.
 - Messaggi chiari in italiano, senza dettagli tecnici; per ogni errore l'utente sa cosa fare (es. pulsante Riprova).
-- Il sito deve funzionare anche dal telefono.
+- Il sito deve funzionare anche dal telefono, anche sui piu' stretti (320px): niente esce dallo schermo,
+  compreso il riquadro "non sono un robot" (formato compatto quando serve).
+- Ogni attesa lunga dice quanto ci vuole di solito (avvio del database: circa un minuto, misurato sui log)
+  e, se si supera, che ci sta mettendo piu' del solito.

@@ -2,9 +2,18 @@
 // Si usa con { provide: AntiRobotService, useValue: new AntiRobotFinto() }.
 export class AntiRobotFinto {
   ricominciato = 0;
+  tolto = 0;
+  // Formato chiesto all'ultimo mostra (compatto per gli schermi stretti).
+  compatto: boolean | null = null;
   private onToken?: (token: string | null) => void;
 
-  async mostra(_elemento: HTMLElement, _chiave: string, onToken: (token: string | null) => void) {
+  async mostra(
+    _elemento: HTMLElement,
+    _chiave: string,
+    onToken: (token: string | null) => void,
+    compatto = false,
+  ) {
+    this.compatto = compatto;
     this.onToken = onToken;
     onToken('token-prova');
     return 'riquadro-1';
@@ -16,5 +25,7 @@ export class AntiRobotFinto {
     this.onToken?.(`token-prova-${this.ricominciato + 1}`);
   }
 
-  async togli() {}
+  async togli() {
+    this.tolto++;
+  }
 }
