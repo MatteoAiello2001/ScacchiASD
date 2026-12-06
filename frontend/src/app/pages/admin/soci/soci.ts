@@ -3,8 +3,10 @@ import { Component, inject, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { finalize, timeout } from 'rxjs';
 import { AntiRobotComponent } from '../../../components/anti-robot/anti-robot';
-import { ATTESA_LUNGA_MS, TEMPO_MASSIMO_MS } from '../../../services/attesa';
+import { AttesaComponent } from '../../../components/attesa/attesa';
+import { Attesa, TEMPO_MASSIMO_MS } from '../../../services/attesa';
 import { InfoService } from '../../../services/info.service';
+import { ErroreServer, messaggioErroreComune } from '../../../services/messaggi-errore';
 import { Socio, SocioService } from '../../../services/socio.service';
 
 // Area riservata (/admin/soci): elenco dei soci per l'amministrazione.
@@ -14,7 +16,7 @@ import { Socio, SocioService } from '../../../services/socio.service';
 // non svegliano il database (ore gratuite contate). Tappabuchi finche' non c'e' il login.
 @Component({
   selector: 'app-soci',
-  imports: [RouterLink, DatePipe, AntiRobotComponent],
+  imports: [RouterLink, DatePipe, AntiRobotComponent, AttesaComponent],
   templateUrl: './soci.html',
   styleUrl: './soci.css',
 })
@@ -28,11 +30,12 @@ export class SociPage {
   // null finche' la lista non e' arrivata.
   protected readonly soci = signal<Socio[] | null>(null);
   protected readonly caricamento = signal(false);
-  protected readonly attesaLunga = signal(false);
+  protected readonly attesa = new Attesa();
   protected readonly erroreLista = signal<string | null>(null);
 
   constructor() {
-    // Se /api/info non risponde si prova comunque: decide il server.
+    // Se /api/info non risponde la pagina resta aperta, ma senza chiave il riquadro
+    // "non sono un robot" dice che non e' disponibile e la lista non si chiede.
     inject(InfoService)
       .getInfo()
       .subscribe({
@@ -56,15 +59,14 @@ export class SociPage {
 
     this.caricamento.set(true);
     this.erroreLista.set(null);
-    this.attesaLunga.set(false);
-    const lunga = setTimeout(() => this.attesaLunga.set(true), ATTESA_LUNGA_MS);
+    this.attesa.inizia();
 
     this.socioService
       .getSoci(token)
       .pipe(
         timeout(TEMPO_MASSIMO_MS),
         finalize(() => {
-          clearTimeout(lunga);
+          this.attesa.ferma();
           this.caricamento.set(false);
         }),
       )
@@ -79,12 +81,9 @@ export class SociPage {
   }
 }
 
-function messaggioErrore(err: { status?: number; error?: { errors?: Record<string, unknown> } }) {
-  if (err?.status === 400 && err.error?.errors?.['TokenAntiRobot']) {
-    return 'Verifica "non sono un robot" non superata. Riprova.';
-  }
-  if (err?.status === 429) {
-    return 'Troppe richieste da questa connessione. Riprova tra un’ora.';
-  }
-  return 'Errore nel caricamento della lista dei soci. Riprova tra qualche minuto.';
+function messaggioErrore(err: ErroreServer): string {
+  return (
+    messaggioErroreComune(err) ??
+    'Errore nel caricamento della lista dei soci. Riprova tra qualche minuto.'
+  );
 }

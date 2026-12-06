@@ -14,6 +14,10 @@ import { catchError, map, of } from 'rxjs';
 import { AntiRobotService } from '../../services/anti-robot.service';
 import { InfoService } from '../../services/info.service';
 
+// Larghezza del riquadro normale di Cloudflare: se lo spazio e' meno, si usa quello compatto
+// (telefoni stretti, es. 320px: tolti i margini della pagina restano circa 250px).
+const LARGHEZZA_NORMALE = 300;
+
 // Riquadro "non sono un robot" (Cloudflare Turnstile), lo stesso per form di iscrizione,
 // conferma dell'email e lista dei soci: prima di toccare il database il server vuole il token.
 // Uso: <app-anti-robot (token)="..." />; il token arriva quando il controllo e' superato
@@ -49,8 +53,14 @@ export class AntiRobotComponent {
     effect(() => {
       const chiave = this.chiave();
       if (!chiave || this.id) return;
+      const elemento = this.riquadro().nativeElement;
       this.antiRobot
-        .mostra(this.riquadro().nativeElement, chiave, (token) => this.token.emit(token))
+        .mostra(
+          elemento,
+          chiave,
+          (token) => this.token.emit(token),
+          elemento.clientWidth < LARGHEZZA_NORMALE,
+        )
         .then((id) => {
           this.id = id;
           // Pagina chiusa prima che il riquadro fosse pronto: lo si toglie subito.

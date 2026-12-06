@@ -33,11 +33,8 @@
       {{ s.tipo === 'inCorso' ? 'Confermo…' : 'Conferma la mia email' }}
     </button>
 
-    @if (s.tipo === 'inCorso' && attesaLunga()) {
-      <div class="caricamento attesa" role="status">
-        <span class="rotella" aria-hidden="true"></span>
-        <span>Ancora qualche secondo…</span>
-      </div>
+    @if (s.tipo === 'inCorso') {
+      <app-attesa class="attesa" [fase]="attesa.fase()" />
     }
   }
 

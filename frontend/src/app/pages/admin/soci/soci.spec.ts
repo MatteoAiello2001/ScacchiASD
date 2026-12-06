@@ -155,7 +155,7 @@ describe('SociPage', () => {
     fixture.detectChanges();
 
     const el = fixture.nativeElement as HTMLElement;
-    expect(el.querySelector('.caricamento')?.textContent).toContain('ancora qualche secondo');
+    expect(el.querySelector('.caricamento')?.textContent).toContain('Il sistema si sta avviando');
     http.expectOne('/api/soci').flush([]);
     vi.useRealTimers();
   });
@@ -193,5 +193,14 @@ describe('SociPage', () => {
     expect(el.textContent).toContain('non è ancora disponibile');
     expect(el.querySelector('app-anti-robot')).toBeNull();
     http.expectNone('/api/soci');
+  });
+
+  it('troppe richieste da questa connessione: lo dice', async () => {
+    const fixture = await apri();
+    http.expectOne('/api/soci').flush('troppe', { status: 429, statusText: 'Too Many Requests' });
+    await aggiorna(fixture);
+
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('.errore')?.textContent).toContain('Troppe richieste');
   });
 });

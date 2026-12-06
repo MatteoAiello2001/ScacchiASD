@@ -2,15 +2,22 @@ import { Component, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { finalize, timeout } from 'rxjs';
 import { AntiRobotComponent } from '../../components/anti-robot/anti-robot';
-import { ATTESA_LUNGA_MS, TEMPO_MASSIMO_MS } from '../../services/attesa';
+import { AttesaComponent } from '../../components/attesa/attesa';
+import { Attesa, TEMPO_MASSIMO_MS } from '../../services/attesa';
+import { ErroreServer, messaggioErroreComune } from '../../services/messaggi-errore';
 import { SocioService } from '../../services/socio.service';
+
+// Stessa regola del server (NomeSocio.cs): il nome finisce nell'email, quindi solo lettere
+// (anche accentate), spazi, apostrofi e trattini. Qui serve solo a dirlo subito, decide il server.
+const FORMA_NOME = /^\p{L}[\p{L}\p{M} '’-]*$/u;
+const ERRORE_NOME = 'Il nome può contenere solo lettere, spazi, apostrofi e trattini.';
 
 // Pagina pubblica: e' la prima cosa che vede chi apre il sito.
 // Protezioni contro chi vuole usarla per mandare email a raffica: riquadro "non sono un robot"
 // (Cloudflare Turnstile) e limite di richieste per indirizzo sul server.
 @Component({
   selector: 'app-iscrizione',
-  imports: [FormsModule, AntiRobotComponent],
+  imports: [FormsModule, AntiRobotComponent, AttesaComponent],
   templateUrl: './iscrizione.html',
   styleUrl: './iscrizione.css',
 })
@@ -24,7 +31,7 @@ export class IscrizionePage {
   protected readonly tokenAntiRobot = signal<string | null>(null);
 
   protected readonly invioInCorso = signal(false);
-  protected readonly attesaLunga = signal(false);
+  protected readonly attesa = new Attesa();
   protected readonly erroreInvio = signal<string | null>(null);
   // Esito dopo il salvataggio: se l'email e' partita oppure no.
   protected readonly esito = signal<{ testo: string; ok: boolean } | null>(null);
@@ -38,18 +45,23 @@ export class IscrizionePage {
     const token = this.tokenAntiRobot();
     if (!nome || !email || !token || this.invioInCorso()) return;
 
+    this.esito.set(null);
+    if (!FORMA_NOME.test(nome)) {
+      // Il token non e' stato usato: resta valido per il prossimo tentativo.
+      this.erroreInvio.set(ERRORE_NOME);
+      return;
+    }
+
     this.invioInCorso.set(true);
     this.erroreInvio.set(null);
-    this.esito.set(null);
-    this.attesaLunga.set(false);
-    const lunga = setTimeout(() => this.attesaLunga.set(true), ATTESA_LUNGA_MS);
+    this.attesa.inizia();
 
     this.socioService
       .creaSocio(nome, email, token)
       .pipe(
         timeout(TEMPO_MASSIMO_MS),
         finalize(() => {
-          clearTimeout(lunga);
+          this.attesa.ferma();
           this.invioInCorso.set(false);
           // Il token vale una volta sola: dopo ogni invio il riquadro riparte.
           this.antiRobot().ricomincia();
@@ -85,17 +97,10 @@ export class IscrizionePage {
   }
 }
 
-function messaggioErrore(err: {
-  status?: number;
-  error?: { errors?: Record<string, unknown>; detail?: string };
-}): string {
-  if (err?.status === 429) {
-    // Limite per indirizzo email (con spiegazione dal server) o per connessione.
-    return err.error?.detail ?? 'Troppe richieste da questa connessione. Riprova tra un’ora.';
-  }
-  if (err?.status === 400 && err.error?.errors?.['TokenAntiRobot']) {
-    return 'Verifica "non sono un robot" non superata. Riprova.';
-  }
+function messaggioErrore(err: ErroreServer): string {
+  const comune = messaggioErroreComune(err);
+  if (comune) return comune;
+  if (err?.status === 400 && err.error?.errors?.['Nome']) return ERRORE_NOME;
   if (err?.status === 400) {
     return 'Controlla i dati: il nome è obbligatorio e l’email deve essere valida.';
   }

@@ -2,7 +2,9 @@ import { Component, inject, signal, viewChild } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { finalize, timeout } from 'rxjs';
 import { AntiRobotComponent } from '../../components/anti-robot/anti-robot';
-import { ATTESA_LUNGA_MS, TEMPO_MASSIMO_MS } from '../../services/attesa';
+import { AttesaComponent } from '../../components/attesa/attesa';
+import { Attesa, TEMPO_MASSIMO_MS } from '../../services/attesa';
+import { ErroreServer, messaggioErroreComune } from '../../services/messaggi-errore';
 import { SocioService } from '../../services/socio.service';
 
 type Stato =
@@ -21,7 +23,7 @@ const FORMATO_CODICE = /^[A-Za-z0-9_-]{43}$/;
 // confermerebbero al posto della persona. Serve il "non sono un robot" e il clic sul pulsante.
 @Component({
   selector: 'app-conferma',
-  imports: [RouterLink, AntiRobotComponent],
+  imports: [RouterLink, AntiRobotComponent, AttesaComponent],
   templateUrl: './conferma.html',
   styleUrl: './conferma.css',
 })
@@ -35,21 +37,20 @@ export class ConfermaPage {
   protected readonly stato = signal<Stato>(
     FORMATO_CODICE.test(this.codice) ? { tipo: 'pronta' } : { tipo: 'nonValido' },
   );
-  protected readonly attesaLunga = signal(false);
+  protected readonly attesa = new Attesa();
 
   protected conferma(): void {
     const token = this.tokenAntiRobot();
     if (!token || this.stato().tipo === 'inCorso') return;
 
     this.stato.set({ tipo: 'inCorso' });
-    this.attesaLunga.set(false);
-    const lunga = setTimeout(() => this.attesaLunga.set(true), ATTESA_LUNGA_MS);
+    this.attesa.inizia();
 
     this.socioService
       .confermaEmail(this.codice, token)
       .pipe(
         timeout(TEMPO_MASSIMO_MS),
-        finalize(() => clearTimeout(lunga)),
+        finalize(() => this.attesa.ferma()),
       )
       .subscribe({
         next: ({ nome, giaConfermata }) =>
@@ -63,21 +64,10 @@ export class ConfermaPage {
   }
 }
 
-function statoDopoErrore(err: {
-  status?: number;
-  error?: { errors?: Record<string, unknown> };
-}): Stato {
-  if (err?.status === 404) return { tipo: 'nonValido' };
-  if (err?.status === 400 && err.error?.errors?.['TokenAntiRobot']) {
-    return { tipo: 'errore', messaggio: 'Verifica "non sono un robot" non superata. Riprova.' };
-  }
-  if (err?.status === 400) return { tipo: 'nonValido' };
-  if (err?.status === 429) {
-    return {
-      tipo: 'errore',
-      messaggio: 'Troppi tentativi da questa connessione. Riprova tra un’ora.',
-    };
-  }
+function statoDopoErrore(err: ErroreServer): Stato {
+  const comune = messaggioErroreComune(err);
+  if (comune) return { tipo: 'errore', messaggio: comune };
+  if (err?.status === 404 || err?.status === 400) return { tipo: 'nonValido' };
   return {
     tipo: 'errore',
     messaggio: 'Impossibile confermare l’email in questo momento. Riprova tra qualche minuto.',

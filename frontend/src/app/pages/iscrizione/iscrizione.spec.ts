@@ -93,7 +93,7 @@ describe('IscrizionePage', () => {
     expect(pagina.tokenAntiRobot()).toBe('token-prova-2');
   });
 
-  it('se il salvataggio dura avvisa che sta ancora lavorando', async () => {
+  it('se il salvataggio dura dice che il sistema si sta avviando, e poi che ci mette di piu', async () => {
     const { fixture } = await apri();
     vi.useFakeTimers();
     const pagina = fixture.componentInstance as unknown as Pagina;
@@ -104,7 +104,13 @@ describe('IscrizionePage', () => {
     fixture.detectChanges();
 
     const el = fixture.nativeElement as HTMLElement;
-    expect(el.querySelector('.attesa')?.textContent).toContain('Ancora qualche secondo');
+    expect(el.querySelector('.attesa')?.textContent).toContain('Il sistema si sta avviando');
+    expect(el.querySelector('.attesa')?.textContent).toContain('circa un minuto');
+
+    vi.advanceTimersByTime(50_000);
+    fixture.detectChanges();
+    expect(el.querySelector('.attesa')?.textContent).toContain('più del solito');
+
     http.expectOne({ method: 'POST', url: '/api/soci' }).flush({
       socio: { id: 2, nome: 'Anna Verdi', email: 'anna@esempio.it' },
       emailInviata: true,
@@ -180,5 +186,35 @@ describe('IscrizionePage', () => {
     );
     expect(pagina.nuovoNome).toBe('Anna Verdi');
     expect(pagina.nuovaEmail).toBe('anna@esempio.it');
+  });
+
+  it('nome con link o simboli: lo dice subito senza chiamare il server', async () => {
+    const { fixture, pagina } = await compila('Vinci su www.truffa.it', 'anna@esempio.it');
+    await aggiorna(fixture);
+
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('.errore')?.textContent).toContain('solo lettere');
+    http.expectNone('/api/soci');
+    // Il token non e' stato usato: si puo' correggere il nome e inviare subito.
+    expect(pagina.tokenAntiRobot()).toBe('token-prova');
+  });
+
+  it('accetta nomi con accenti, apostrofi e trattini', async () => {
+    await compila('Nicolò D’Angelo-Rossi', 'nicolo@esempio.it');
+    http.expectOne({ method: 'POST', url: '/api/soci' });
+  });
+
+  it('nome rifiutato dal server: spiega cosa e ammesso', async () => {
+    const { fixture } = await compila('Anna Verdi', 'anna@esempio.it');
+    http
+      .expectOne({ method: 'POST', url: '/api/soci' })
+      .flush(
+        { errors: { Nome: ['Il nome può contenere solo lettere, spazi, apostrofi e trattini.'] } },
+        { status: 400, statusText: 'Bad Request' },
+      );
+    await aggiorna(fixture);
+
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('.errore')?.textContent).toContain('solo lettere');
   });
 });

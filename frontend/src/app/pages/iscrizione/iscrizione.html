@@ -34,11 +34,8 @@
     </button>
   </form>
 
-  @if (invioInCorso() && attesaLunga()) {
-    <div class="caricamento attesa" role="status">
-      <span class="rotella" aria-hidden="true"></span>
-      <span>Ancora qualche secondo…</span>
-    </div>
+  @if (invioInCorso()) {
+    <app-attesa class="attesa" [fase]="attesa.fase()" />
   }
 
   @if (esito(); as e) {
