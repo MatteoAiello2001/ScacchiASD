@@ -19,6 +19,17 @@ public class ScacchiASDContext(DbContextOptions<ScacchiASDContext> options) : Db
 
       entity.Property(s => s.Email)
         .HasMaxLength(Socio.EmailMaxLength);
+
+      // SHA-256 in esadecimale: 64 caratteri. Indice unico per trovare subito il socio dal link.
+      entity.Property(s => s.ImprontaCodiceConferma)
+        .HasMaxLength(64)
+        .IsFixedLength();
+      entity.HasIndex(s => s.ImprontaCodiceConferma)
+        .IsUnique()
+        .HasFilter("[ImprontaCodiceConferma] IS NOT NULL");
+
+      // Per il limite di email al giorno per indirizzo.
+      entity.HasIndex(s => new { s.Email, s.DataRichiesta });
     });
   }
 }

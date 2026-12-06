@@ -8,12 +8,23 @@ export interface Socio {
   nome: string;
   // Vuota per i soci inseriti prima che esistesse il campo email.
   email: string | null;
+  // Date in formato ISO, con il fuso orario. dataRichiesta e' vuota per i soci inseriti
+  // prima che esistesse.
+  dataRichiesta: string | null;
+  emailConfermata: boolean;
+  dataConferma: string | null;
 }
 
-// Risposta all'inserimento: il socio salvato e se l'email e' partita.
+// Risposta all'inserimento: il socio salvato e se l'email di conferma e' partita.
 export interface SocioCreato {
   socio: Socio;
   emailInviata: boolean;
+}
+
+// Risposta alla conferma dal link dell'email.
+export interface EmailConfermata {
+  nome: string;
+  giaConfermata: boolean;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -21,11 +32,16 @@ export class SocioService {
   private readonly http = inject(HttpClient);
   private readonly apiUrl = `${environment.apiBaseUrl}/soci`;
 
-  getSoci(): Observable<Socio[]> {
-    return this.http.get<Socio[]>(this.apiUrl);
+  // Token "non sono un robot" nell'intestazione: il server sveglia il database solo dopo il controllo.
+  getSoci(tokenAntiRobot: string): Observable<Socio[]> {
+    return this.http.get<Socio[]>(this.apiUrl, { headers: { 'X-AntiRobot': tokenAntiRobot } });
   }
 
   creaSocio(nome: string, email: string, tokenAntiRobot: string): Observable<SocioCreato> {
     return this.http.post<SocioCreato>(this.apiUrl, { nome, email, tokenAntiRobot });
+  }
+
+  confermaEmail(codice: string, tokenAntiRobot: string): Observable<EmailConfermata> {
+    return this.http.post<EmailConfermata>(`${this.apiUrl}/conferma`, { codice, tokenAntiRobot });
   }
 }

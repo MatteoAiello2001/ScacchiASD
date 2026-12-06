@@ -24,15 +24,7 @@
     />
 
     <!-- Riquadro "non sono un robot" (Cloudflare Turnstile). -->
-    <div #antiRobot class="anti-robot"></div>
-    @if (erroreAntiRobot()) {
-      <p class="errore" role="alert">
-        Impossibile caricare la verifica "non sono un robot". Ricarica la pagina.
-      </p>
-    }
-    @if (antiRobotMancante()) {
-      <p class="errore" role="alert">Il modulo non è disponibile al momento.</p>
-    }
+    <app-anti-robot (token)="tokenAntiRobot.set($event)" />
 
     <button
       type="submit"

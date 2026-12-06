@@ -2,20 +2,8 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { AntiRobotService } from '../../services/anti-robot.service';
+import { AntiRobotFinto } from '../../../testing/anti-robot-finto';
 import { IscrizionePage } from './iscrizione';
-
-// Al posto del vero riquadro di Cloudflare: da' subito un token e conta i "ricomincia".
-class AntiRobotFinto {
-  ricominciato = 0;
-  async mostra(_el: HTMLElement, _chiave: string, onToken: (token: string | null) => void) {
-    onToken('token-prova');
-    return 'riquadro-1';
-  }
-  async ricomincia() {
-    this.ricominciato++;
-  }
-  async togli() {}
-}
 
 describe('IscrizionePage', () => {
   let http: HttpTestingController;
@@ -95,11 +83,14 @@ describe('IscrizionePage', () => {
     await aggiorna(fixture);
 
     const el = fixture.nativeElement as HTMLElement;
-    expect(el.querySelector('.esito')?.textContent).toContain('email inviata a anna@esempio.it');
+    expect(el.querySelector('.esito')?.textContent).toContain(
+      'La richiesta iscrizione del socio Anna Verdi è stata ricevuta',
+    );
     expect(pagina.nuovoNome).toBe('');
     expect(pagina.nuovaEmail).toBe('');
-    expect(pagina.tokenAntiRobot()).toBeNull();
+    // Il token usato non vale piu': il riquadro e' ripartito e ne ha dato uno nuovo.
     expect(antiRobot.ricominciato).toBe(1);
+    expect(pagina.tokenAntiRobot()).toBe('token-prova-2');
   });
 
   it('se il salvataggio dura avvisa che sta ancora lavorando', async () => {
@@ -121,8 +112,8 @@ describe('IscrizionePage', () => {
     vi.useRealTimers();
   });
 
-  it('se l email non parte il socio resta salvato e lo dice', async () => {
-    const { fixture } = await compila('Anna Verdi', 'anna@esempio.it');
+  it('se l email non parte lo dice, spiega come riprovare e lascia i dati nei campi', async () => {
+    const { fixture, pagina } = await compila('Anna Verdi', 'anna@esempio.it');
     http.expectOne({ method: 'POST', url: '/api/soci' }).flush({
       socio: { id: 2, nome: 'Anna Verdi', email: 'anna@esempio.it' },
       emailInviata: false,
@@ -130,7 +121,12 @@ describe('IscrizionePage', () => {
     await aggiorna(fixture);
 
     const el = fixture.nativeElement as HTMLElement;
-    expect(el.querySelector('.errore')?.textContent).toContain("l'email non è stata inviata");
+    expect(el.querySelector('.errore')?.textContent).toContain(
+      "non siamo riusciti a inviare l'email di conferma",
+    );
+    expect(el.querySelector('.errore')?.textContent).toContain('Riprova tra qualche minuto');
+    expect(pagina.nuovoNome).toBe('Anna Verdi');
+    expect(pagina.nuovaEmail).toBe('anna@esempio.it');
   });
 
   it('troppe richieste: lo dice', async () => {
@@ -142,6 +138,20 @@ describe('IscrizionePage', () => {
 
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelector('.errore')?.textContent).toContain('Troppe richieste');
+  });
+
+  it('troppe richieste per la stessa email: mostra la spiegazione del server', async () => {
+    const { fixture } = await compila('Anna Verdi', 'anna@esempio.it');
+    http
+      .expectOne({ method: 'POST', url: '/api/soci' })
+      .flush(
+        { detail: 'Troppe richieste per questo indirizzo email. Riprova domani.' },
+        { status: 429, statusText: 'Too Many Requests' },
+      );
+    await aggiorna(fixture);
+
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('.errore')?.textContent).toContain('per questo indirizzo email');
   });
 
   it('verifica anti-robot non superata: lo dice', async () => {

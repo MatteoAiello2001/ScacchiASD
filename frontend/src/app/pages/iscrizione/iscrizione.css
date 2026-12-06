@@ -1,3 +1,10 @@
+/* Il form resta stretto anche se la pagina e' larga (la lista soci usa tutta la larghezza). */
+:host {
+  display: block;
+  max-width: 640px;
+  margin: 0 auto;
+}
+
 label {
   display: block;
   font-size: 0.9rem;
@@ -20,18 +27,6 @@ input {
 input:focus {
   outline: 2px solid var(--primario);
   outline-offset: -1px;
-}
-
-/* Il riquadro di Cloudflare e' largo 300px: su schermi stretti non deve uscire dalla card. */
-.anti-robot {
-  min-height: 65px;
-  margin-bottom: 12px;
-  max-width: 100%;
-  overflow: hidden;
-}
-
-form .errore {
-  margin: 0 0 12px;
 }
 
 .attesa {

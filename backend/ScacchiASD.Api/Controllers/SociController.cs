@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
@@ -16,39 +17,64 @@ public class SociController(
   VerificaAntiRobot antiRobot,
   IConfiguration configurazione) : ControllerBase
 {
+  // Quante richieste al giorno per lo stesso indirizzo email: nessuno puo' "bombardare" una
+  // persona di email anche cambiando connessione (il limite per connessione e' in Program.cs).
+  private const int MaxRichiestePerEmailAlGiorno = 3;
+
+  // Intestazione con il token "non sono un robot" per lista e dettaglio (sono GET: niente corpo).
+  public const string IntestazioneAntiRobot = "X-AntiRobot";
+
   // Lista e dettaglio sono per l'area riservata: dove e' spenta (prod, finche' non c'e' il login)
   // rispondono "non trovato", cosi' nessuno vede nomi ed email.
   private bool AreaRiservataAttiva => configurazione.GetValue<bool>("AreaRiservata:Attiva");
 
+  // Un'unica trasformazione Socio -> SocioDto: usata nelle query (EF legge solo le colonne che
+  // servono) e sul socio appena creato.
+  private static readonly Expression<Func<Socio, SocioDto>> InDto =
+    s => new SocioDto(s.Id, s.Nome, s.Email, s.DataRichiesta, s.EmailConfermata, s.DataConferma);
+  private static readonly Func<Socio, SocioDto> ADto = InDto.Compile();
+
+  // Lista e dettaglio: finche' non c'e' il login, chiunque apra la pagina sveglierebbe il database.
+  // Il "non sono un robot" lascia passare solo persone vere, prima di toccare il database.
   [HttpGet]
-  public async Task<ActionResult<IReadOnlyList<SocioDto>>> GetAll(CancellationToken ct)
+  [EnableRateLimiting(LimiteIscrizioni.Database)]
+  public async Task<ActionResult<IReadOnlyList<SocioDto>>> GetAll(
+    [FromHeader(Name = IntestazioneAntiRobot)] string? tokenAntiRobot,
+    CancellationToken ct)
   {
     if (!AreaRiservataAttiva) return NotFound();
+    if (!await NonERobot(tokenAntiRobot, ct)) return AntiRobotNonSuperato();
 
     var soci = await context.Soci
       .AsNoTracking()
       .OrderBy(s => s.Nome)
-      .Select(s => new SocioDto(s.Id, s.Nome, s.Email))
+      .Select(InDto)
       .ToListAsync(ct);
 
     return Ok(soci);
   }
 
   [HttpGet("{id:int}")]
-  public async Task<ActionResult<SocioDto>> GetById(int id, CancellationToken ct)
+  [EnableRateLimiting(LimiteIscrizioni.Database)]
+  public async Task<ActionResult<SocioDto>> GetById(
+    int id,
+    [FromHeader(Name = IntestazioneAntiRobot)] string? tokenAntiRobot,
+    CancellationToken ct)
   {
     if (!AreaRiservataAttiva) return NotFound();
+    if (!await NonERobot(tokenAntiRobot, ct)) return AntiRobotNonSuperato();
 
     var socio = await context.Soci
       .AsNoTracking()
       .Where(s => s.Id == id)
-      .Select(s => new SocioDto(s.Id, s.Nome, s.Email))
+      .Select(InDto)
       .FirstOrDefaultAsync(ct);
 
     return socio is null ? NotFound() : Ok(socio);
   }
 
-  // Form pubblico: limite di richieste per indirizzo (Program.cs) e controllo "non sono un robot".
+  // Form pubblico: limite di richieste per connessione (Program.cs), controllo "non sono un robot"
+  // e limite per indirizzo email. Poi email con il pulsante di conferma.
   [HttpPost]
   [EnableRateLimiting(LimiteIscrizioni.Nome)]
   public async Task<ActionResult<SocioCreatoDto>> Create(CreaSocioRequest request, CancellationToken ct)
@@ -62,26 +88,82 @@ public class SociController(
     }
 
     // Prima del database: un robot respinto non sveglia il database e non manda email.
-    if (!await antiRobot.VerificaAsync(request.TokenAntiRobot, IndirizzoClient.Di(HttpContext), ct))
+    if (!await NonERobot(request.TokenAntiRobot, ct)) return AntiRobotNonSuperato();
+
+    // Letto prima di salvare: se manca l'impostazione non resta una richiesta senza email.
+    var sito = (configurazione["Sito:Indirizzo"]
+      ?? throw new InvalidOperationException("Manca l'impostazione Sito:Indirizzo.")).TrimEnd('/');
+
+    var adesso = DateTimeOffset.UtcNow;
+    var richiesteRecenti = await context.Soci
+      .CountAsync(s => s.Email == email && s.DataRichiesta > adesso.AddDays(-1), ct);
+    if (richiesteRecenti >= MaxRichiestePerEmailAlGiorno)
     {
-      ModelState.AddModelError(nameof(request.TokenAntiRobot), "Verifica anti-robot non superata.");
-      return ValidationProblem(ModelState);
+      return Problem(
+        statusCode: StatusCodes.Status429TooManyRequests,
+        detail: "Troppe richieste per questo indirizzo email. Riprova domani.");
     }
 
-    var socio = new Socio { Nome = nome, Email = email };
+    var codice = CodiceConferma.Nuovo();
+    var socio = new Socio
+    {
+      Nome = nome,
+      Email = email,
+      DataRichiesta = adesso,
+      ImprontaCodiceConferma = CodiceConferma.Impronta(codice),
+    };
     context.Soci.Add(socio);
     await context.SaveChangesAsync(ct);
 
-    // Testo fisso (solo il nome cambia): il form non puo' essere usato per mandare messaggi a piacere.
-    // Se l'email non parte, la richiesta resta salvata.
+    // Testo fisso (cambia solo il nome): il form non si puo' usare per mandare messaggi a piacere.
+    // Il link porta alla pagina /conferma del sito, dove la persona conferma con un pulsante.
+    // Se l'email non parte, la richiesta resta salvata (da confermare).
     var emailInviata = await invioEmail.InviaAsync(
       email,
-      "Richiesta di iscrizione ricevuta - ASD Scacchi Cinisello",
-      $"Ciao {nome},\n\nabbiamo ricevuto la tua richiesta di iscrizione all'ASD Scacchi Cinisello.\n\n"
-        + "Se non l'hai fatta tu, ignora questa email.",
-      ct);
+      "Conferma la tua richiesta di iscrizione - ASD Scacchi Cinisello",
+      $"Ciao {nome},\n\nabbiamo ricevuto la tua richiesta di iscrizione all'ASD Scacchi Cinisello.\n"
+        + "Per completarla conferma il tuo indirizzo email:",
+      ct,
+      new PulsanteEmail("Conferma la tua email", $"{sito}/conferma?codice={codice}"),
+      "Se non hai fatto tu la richiesta, ignora questa email.");
 
-    var dto = new SocioDto(socio.Id, socio.Nome, socio.Email);
+    var dto = ADto(socio);
     return CreatedAtAction(nameof(GetById), new { id = dto.Id }, new SocioCreatoDto(dto, emailInviata));
+  }
+
+  // Chiamata dal pulsante "Conferma la mia email" della pagina /conferma. Aprire il link non basta:
+  // antivirus e anteprime aprono i link da soli e confermerebbero al posto della persona.
+  // Controlli dal piu' economico: forma del codice, "non sono un robot", solo poi il database.
+  [HttpPost("conferma")]
+  [EnableRateLimiting(LimiteIscrizioni.Database)]
+  public async Task<ActionResult<ConfermaEmailDto>> Conferma(ConfermaEmailRequest request, CancellationToken ct)
+  {
+    var codice = request.Codice.Trim();
+    if (!CodiceConferma.FormatoValido(codice)) return NotFound();
+
+    if (!await NonERobot(request.TokenAntiRobot, ct)) return AntiRobotNonSuperato();
+
+    var impronta = CodiceConferma.Impronta(codice);
+    var socio = await context.Soci.FirstOrDefaultAsync(s => s.ImprontaCodiceConferma == impronta, ct);
+    if (socio is null) return NotFound();
+
+    if (socio.EmailConfermata) return Ok(new ConfermaEmailDto(socio.Nome, GiaConfermata: true));
+
+    socio.EmailConfermata = true;
+    socio.DataConferma = DateTimeOffset.UtcNow;
+    await context.SaveChangesAsync(ct);
+    return Ok(new ConfermaEmailDto(socio.Nome, GiaConfermata: false));
+  }
+
+  private async Task<bool> NonERobot(string? token, CancellationToken ct) =>
+    !string.IsNullOrWhiteSpace(token)
+    && token.Length <= 2048
+    && await antiRobot.VerificaAsync(token, IndirizzoClient.Di(HttpContext), ct);
+
+  // Stessa risposta ovunque: il sito riconosce l'errore dal campo TokenAntiRobot.
+  private ActionResult AntiRobotNonSuperato()
+  {
+    ModelState.AddModelError("TokenAntiRobot", "Verifica anti-robot non superata.");
+    return ValidationProblem(ModelState);
   }
 }

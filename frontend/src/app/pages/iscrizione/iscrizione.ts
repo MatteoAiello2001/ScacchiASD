@@ -1,19 +1,8 @@
-import {
-  Component,
-  DestroyRef,
-  ElementRef,
-  computed,
-  effect,
-  inject,
-  signal,
-  viewChild,
-} from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { Component, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { catchError, finalize, of, timeout } from 'rxjs';
-import { AntiRobotService } from '../../services/anti-robot.service';
+import { finalize, timeout } from 'rxjs';
+import { AntiRobotComponent } from '../../components/anti-robot/anti-robot';
 import { ATTESA_LUNGA_MS, TEMPO_MASSIMO_MS } from '../../services/attesa';
-import { InfoService } from '../../services/info.service';
 import { SocioService } from '../../services/socio.service';
 
 // Pagina pubblica: e' la prima cosa che vede chi apre il sito.
@@ -21,33 +10,18 @@ import { SocioService } from '../../services/socio.service';
 // (Cloudflare Turnstile) e limite di richieste per indirizzo sul server.
 @Component({
   selector: 'app-iscrizione',
-  imports: [FormsModule],
+  imports: [FormsModule, AntiRobotComponent],
   templateUrl: './iscrizione.html',
   styleUrl: './iscrizione.css',
 })
 export class IscrizionePage {
   private readonly socioService = inject(SocioService);
-  private readonly antiRobot = inject(AntiRobotService);
 
   protected readonly nomeMaxLength = 200;
   protected readonly emailMaxLength = 254;
 
-  private readonly info = toSignal(
-    inject(InfoService)
-      .getInfo()
-      .pipe(catchError(() => of(null))),
-    { initialValue: null },
-  );
-  private readonly chiaveAntiRobot = computed(() => this.info()?.chiaveAntiRobot ?? '');
-  // Senza chiave (server non configurato) il form non si puo' inviare.
-  protected readonly antiRobotMancante = computed(
-    () => this.info() !== null && !this.chiaveAntiRobot(),
-  );
-
-  private readonly riquadro = viewChild<ElementRef<HTMLElement>>('antiRobot');
-  private idRiquadro: string | null = null;
+  private readonly antiRobot = viewChild.required(AntiRobotComponent);
   protected readonly tokenAntiRobot = signal<string | null>(null);
-  protected readonly erroreAntiRobot = signal(false);
 
   protected readonly invioInCorso = signal(false);
   protected readonly attesaLunga = signal(false);
@@ -57,23 +31,6 @@ export class IscrizionePage {
 
   protected nuovoNome = '';
   protected nuovaEmail = '';
-
-  constructor() {
-    // Il riquadro compare appena si conosce la chiave (da /api/info).
-    effect(() => {
-      const elemento = this.riquadro()?.nativeElement;
-      const chiave = this.chiaveAntiRobot();
-      if (!elemento || !chiave || this.idRiquadro) return;
-      this.antiRobot
-        .mostra(elemento, chiave, (token) => this.tokenAntiRobot.set(token))
-        .then((id) => (this.idRiquadro = id))
-        .catch(() => this.erroreAntiRobot.set(true));
-    });
-
-    inject(DestroyRef).onDestroy(() => {
-      if (this.idRiquadro) void this.antiRobot.togli(this.idRiquadro);
-    });
-  }
 
   protected aggiungiSocio(): void {
     const nome = this.nuovoNome.trim();
@@ -94,37 +51,47 @@ export class IscrizionePage {
         finalize(() => {
           clearTimeout(lunga);
           this.invioInCorso.set(false);
-          this.ricominciaAntiRobot();
+          // Il token vale una volta sola: dopo ogni invio il riquadro riparte.
+          this.antiRobot().ricomincia();
         }),
       )
       .subscribe({
         next: ({ emailInviata }) => {
-          this.esito.set(
-            emailInviata
-              ? { testo: `Socio salvato, email inviata a ${email}.`, ok: true }
-              : { testo: "Socio salvato, ma l'email non è stata inviata.", ok: false },
-          );
-          this.nuovoNome = '';
-          this.nuovaEmail = '';
+          if (emailInviata) {
+            this.esito.set({
+              testo:
+                `La richiesta iscrizione del socio ${nome} è stata ricevuta. ` +
+                `Devi aver ricevuto una email all'indirizzo ${email} ` +
+                `dove devi confermare la richiesta di iscrizione.`,
+              ok: true,
+            });
+            this.nuovoNome = '';
+            this.nuovaEmail = '';
+            return;
+          }
+          // Nome ed email restano nei campi: per riprovare basta cliccare di nuovo Aggiungi.
+          this.esito.set({
+            testo:
+              `La richiesta iscrizione del socio ${nome} è stata ricevuta, ` +
+              `ma non siamo riusciti a inviare l'email di conferma. ` +
+              `Riprova tra qualche minuto cliccando di nuovo Aggiungi ` +
+              `(al massimo 3 volte al giorno con la stessa email).`,
+            ok: false,
+          });
         },
         // Nome ed email restano nei campi: basta cliccare di nuovo Aggiungi.
         error: (err) => this.erroreInvio.set(messaggioErrore(err)),
       });
   }
-
-  // Il token vale una volta sola: dopo ogni invio il riquadro riparte.
-  private ricominciaAntiRobot(): void {
-    this.tokenAntiRobot.set(null);
-    if (this.idRiquadro) void this.antiRobot.ricomincia(this.idRiquadro);
-  }
 }
 
 function messaggioErrore(err: {
   status?: number;
-  error?: { errors?: Record<string, unknown> };
+  error?: { errors?: Record<string, unknown>; detail?: string };
 }): string {
   if (err?.status === 429) {
-    return 'Troppe richieste da questa connessione. Riprova tra un’ora.';
+    // Limite per indirizzo email (con spiegazione dal server) o per connessione.
+    return err.error?.detail ?? 'Troppe richieste da questa connessione. Riprova tra un’ora.';
   }
   if (err?.status === 400 && err.error?.errors?.['TokenAntiRobot']) {
     return 'Verifica "non sono un robot" non superata. Riprova.';

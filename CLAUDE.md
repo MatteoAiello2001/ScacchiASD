@@ -1,0 +1,50 @@
+# Regole del progetto ScacchiASD
+
+Le leggono Claude (all'inizio di ogni sessione) e il revisore delle PR (`.claude/agents/revisore.md`).
+Come si lavora, ambienti, rilascio e risorse Azure sono nel [README](README.md): qui solo le regole.
+Quando nasce una regola nuova (una correzione, un errore da non ripetere, un pezzo nuovo dell'app)
+si aggiunge qui nella stessa PR.
+
+## Chi decide
+- Le decisioni sono del proprietario del progetto: Claude propone, non parte senza un "via" esplicito.
+  Una domanda ("possiamo fare X?") non e' un via.
+- Si fa solo quello che e' stato chiesto. Le idee in piu' si propongono a parte, mai dentro la modifica.
+- Produzione: solo su richiesta esplicita ("metti su prod"). Mai merge o rilascio in prod di propria iniziativa.
+- Niente commit finche' il proprietario non ha provato in locale e detto ok.
+
+## Codice
+- Indentazione: sempre 2 spazi (`.editorconfig`), in ogni tipo di file.
+- Nomi del dominio in italiano (`Socio`, tabella `Soci`, `/api/soci`); commenti in italiano che spiegano il perche'.
+- Ogni comportamento nuovo ha i suoi test, compresi i casi di errore. Il backend per ora non ha un progetto
+  di test (SCAC-1): finche' non c'e', le modifiche al backend si provano a mano in locale e la prova si scrive nella PR.
+- Prima del push: `dotnet format`, `dotnet build`, `npm run format:check`, `npm run build`, `npm run test:ci` (vedi README).
+
+## Sicurezza e privacy
+- Mai chiavi, password o segreti nel codice, nei file di configurazione o in chat: solo nelle impostazioni
+  dell'app su Azure (es. `AntiRobot__ChiaveSegreta`). Le chiavi pubbliche (es. chiave del sito Turnstile) possono stare nel codice.
+- Nomi ed email dei soci sono dati personali: visibili solo nell'area riservata, che in prod resta spenta
+  (`AreaRiservata:Attiva` = false) finche' non c'e' il login. Mai dati personali nei log o negli indirizzi delle pagine.
+- Ogni indirizzo pubblico che scrive dati, manda email o usa il database deve avere protezioni contro l'abuso:
+  limite di richieste, "non sono un robot" verificato dal server prima di toccare il database (finche' non c'e' il login),
+  controlli lato server (mai fidarsi solo del frontend).
+- I link con un codice segreto (es. conferma dell'email) non fanno niente da soli all'apertura: serve un gesto della
+  persona (pulsante), perche' antivirus e anteprime aprono i link da soli. L'indirizzo del sito nei link viene da
+  `Sito:Indirizzo`, mai dalla richiesta (che si puo' falsificare).
+- Le email partono solo con testo fisso: chi compila un form non deve poterne scrivere il contenuto.
+- Sul database di staging solo dati finti.
+
+## Database e costi Azure
+- Il database gratuito ha circa 55 ore al mese per ambiente: niente deve svegliarlo senza motivo (avvio dell'app,
+  sveglia `la-scacchiasd-sveglia`, apertura delle pagine pubbliche). Si sveglia solo quando una persona (superato il "non sono un robot")
+  salva, conferma l'email o apre la lista.
+- La sveglia chiama solo `/api/info`, che non usa il database.
+- Le migration le applica il rilascio (passo "Aggiorna database" di `deploy.yml`), non l'app all'avvio.
+  Devono solo aggiungere (niente colonne tolte o rinominate di colpo): la versione ancora online deve continuare a funzionare.
+  Dopo `migrations add`: `dotnet format whitespace` (EF genera 4 spazi).
+- Ogni attesa sul database (fino a qualche minuto quando si sveglia) ha un messaggio per l'utente e tentativi automatici.
+- Nuove risorse o servizi a pagamento: si dicono prima, con il costo.
+
+## Interfaccia
+- Da ogni pagina si deve poter tornare indietro: nessun vicolo cieco.
+- Messaggi chiari in italiano, senza dettagli tecnici; per ogni errore l'utente sa cosa fare (es. pulsante Riprova).
+- Il sito deve funzionare anche dal telefono.

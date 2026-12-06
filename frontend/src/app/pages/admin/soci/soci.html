@@ -3,42 +3,81 @@
   <a routerLink="/" class="torna">← Torna al modulo di iscrizione</a>
 </div>
 
-@if (disattivata()) {
+@if (area() === 'spenta') {
   <section class="card">
     <p class="vuoto">L'area riservata non è ancora disponibile.</p>
   </section>
-} @else {
+} @else if (area() === 'attiva') {
   <section class="card">
     <h2>
       Soci
-      @if (!caricamento() && !erroreLista()) {
-        <span class="conteggio">{{ soci().length }}</span>
+      @if (soci(); as lista) {
+        <span class="conteggio">{{ lista.length }}</span>
       }
     </h2>
 
-    @if (caricamento()) {
-      <div class="caricamento" role="status">
-        <span class="rotella" aria-hidden="true"></span>
-        <span>{{
-          attesaLunga() ? 'Carico i soci… ancora qualche secondo' : 'Carico i soci…'
-        }}</span>
-      </div>
-    } @else if (erroreLista(); as messaggio) {
-      <p class="errore" role="alert">{{ messaggio }}</p>
-      <button type="button" class="riprova" (click)="caricaSoci()">Riprova</button>
-    } @else {
-      <ul>
-        @for (socio of soci(); track socio.id) {
-          <li>
-            <span class="nome">{{ socio.nome }}</span>
-            @if (socio.email) {
-              <span class="email">{{ socio.email }}</span>
+    @if (soci(); as lista) {
+      <div class="tabella">
+        <table>
+          <thead>
+            <tr>
+              <th>Nome</th>
+              <th>Email</th>
+              <th>Email confermata</th>
+              <th>Richiesta il</th>
+              <th>Confermata il</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (socio of lista; track socio.id) {
+              <tr>
+                <td class="nome">{{ socio.nome }}</td>
+                <td class="email">{{ socio.email ?? '—' }}</td>
+                <td>
+                  @if (socio.emailConfermata) {
+                    <span class="stato confermata">Sì</span>
+                  } @else if (socio.dataRichiesta) {
+                    <span class="stato da-confermare">Da confermare</span>
+                  } @else {
+                    <!-- Inserito prima che esistesse la conferma dell'email. -->
+                    <span class="nessuna">—</span>
+                  }
+                </td>
+                <td class="data">
+                  {{ socio.dataRichiesta ? (socio.dataRichiesta | date: 'dd/MM/yyyy HH:mm') : '—' }}
+                </td>
+                <td class="data">
+                  {{ socio.dataConferma ? (socio.dataConferma | date: 'dd/MM/yyyy HH:mm') : '—' }}
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td class="vuoto" colspan="5">Nessun socio inserito.</td>
+              </tr>
             }
-          </li>
-        } @empty {
-          <li class="vuoto">Nessun socio inserito.</li>
-        }
-      </ul>
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <!-- Stesso blocco per attesa, caricamento ed errore: il riquadro resta al suo posto. -->
+      @if (!caricamento() && !erroreLista()) {
+        <p class="istruzioni">Per vedere la lista conferma di non essere un robot.</p>
+      }
+      <app-anti-robot (token)="tokenRicevuto($event)" />
+
+      @if (caricamento()) {
+        <div class="caricamento" role="status">
+          <span class="rotella" aria-hidden="true"></span>
+          <span>{{
+            attesaLunga() ? 'Carico i soci… ancora qualche secondo' : 'Carico i soci…'
+          }}</span>
+        </div>
+      } @else if (erroreLista(); as messaggio) {
+        <p class="errore" role="alert">{{ messaggio }}</p>
+        <button type="button" class="riprova" [disabled]="!tokenAntiRobot()" (click)="caricaSoci()">
+          Riprova
+        </button>
+      }
     }
   </section>
 }

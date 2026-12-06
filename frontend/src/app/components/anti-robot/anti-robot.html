@@ -1,0 +1,11 @@
+<div #riquadro class="riquadro" [hidden]="nonDisponibile()"></div>
+@if (erroreCaricamento()) {
+  <p class="errore" role="alert">
+    Impossibile caricare la verifica "non sono un robot". Ricarica la pagina.
+  </p>
+}
+@if (nonDisponibile()) {
+  <p class="errore" role="alert">
+    La verifica "non sono un robot" non è disponibile al momento. Riprova più tardi.
+  </p>
+}
