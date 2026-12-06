@@ -32,15 +32,16 @@ export class SocioService {
   private readonly http = inject(HttpClient);
   private readonly apiUrl = `${environment.apiBaseUrl}/soci`;
 
-  getSoci(): Observable<Socio[]> {
-    return this.http.get<Socio[]>(this.apiUrl);
+  // Token "non sono un robot" nell'intestazione: il server sveglia il database solo dopo il controllo.
+  getSoci(tokenAntiRobot: string): Observable<Socio[]> {
+    return this.http.get<Socio[]>(this.apiUrl, { headers: { 'X-AntiRobot': tokenAntiRobot } });
   }
 
   creaSocio(nome: string, email: string, tokenAntiRobot: string): Observable<SocioCreato> {
     return this.http.post<SocioCreato>(this.apiUrl, { nome, email, tokenAntiRobot });
   }
 
-  confermaEmail(codice: string): Observable<EmailConfermata> {
-    return this.http.post<EmailConfermata>(`${this.apiUrl}/conferma`, { codice });
+  confermaEmail(codice: string, tokenAntiRobot: string): Observable<EmailConfermata> {
+    return this.http.post<EmailConfermata>(`${this.apiUrl}/conferma`, { codice, tokenAntiRobot });
   }
 }

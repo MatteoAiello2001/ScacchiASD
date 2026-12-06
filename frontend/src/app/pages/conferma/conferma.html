@@ -2,12 +2,7 @@
   <h2>Conferma email</h2>
 
   @let s = stato();
-  @if (s.tipo === 'inCorso') {
-    <div class="caricamento" role="status">
-      <span class="rotella" aria-hidden="true"></span>
-      <span>{{ attesaLunga() ? 'Confermo… ancora qualche secondo' : 'Confermo…' }}</span>
-    </div>
-  } @else if (s.tipo === 'confermata') {
+  @if (s.tipo === 'confermata') {
     <p class="esito" role="status">
       @if (s.gia) {
         L'email di {{ s.nome }} era già confermata.
@@ -21,8 +16,29 @@
       Link di conferma non valido. Controlla di aver aperto il link completo dall'email.
     </p>
   } @else {
-    <p class="errore" role="alert">Impossibile confermare l'email in questo momento.</p>
-    <button type="button" class="riprova" (click)="conferma()">Riprova</button>
+    <!-- Stesso blocco per pronta, in corso ed errore: il riquadro resta al suo posto. -->
+    <p class="istruzioni">Clicca il pulsante per confermare la tua richiesta di iscrizione.</p>
+    <app-anti-robot (token)="tokenAntiRobot.set($event)" />
+
+    @if (s.tipo === 'errore') {
+      <p class="errore" role="alert">{{ s.messaggio }}</p>
+    }
+
+    <button
+      type="button"
+      class="conferma"
+      [disabled]="s.tipo === 'inCorso' || !tokenAntiRobot()"
+      (click)="conferma()"
+    >
+      {{ s.tipo === 'inCorso' ? 'Confermo…' : 'Conferma la mia email' }}
+    </button>
+
+    @if (s.tipo === 'inCorso' && attesaLunga()) {
+      <div class="caricamento attesa" role="status">
+        <span class="rotella" aria-hidden="true"></span>
+        <span>Ancora qualche secondo…</span>
+      </div>
+    }
   }
 
   <a routerLink="/" class="torna">← Torna al sito</a>

@@ -32,7 +32,8 @@ modifiche, quindi leggile senza dare per scontato che siano giuste.
    rompono la versione ancora online; attese lunghe senza messaggio o senza tentativi;
    nuove risorse o servizi a pagamento.
 3. **Funziona anche quando va male**: database che dorme, email che non parte, servizio esterno
-   che non risponde, doppio clic, dati vuoti o strani; messaggi di errore chiari; navigazione
+   che non risponde, doppio clic, dati vuoti o strani, link aperti da programmi automatici
+   (antivirus, anteprime); messaggi di errore chiari; navigazione
    senza vicoli ciechi; uso da telefono.
 4. **Qualita' del codice**: regole di `CLAUDE.md` (2 spazi, italiano, commenti sul perche');
    test per ogni comportamento nuovo, casi di errore compresi; codice morto, duplicato o a meta';

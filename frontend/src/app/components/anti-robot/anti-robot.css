@@ -1,0 +1,15 @@
+:host {
+  display: block;
+  margin-bottom: 12px;
+}
+
+/* Il riquadro di Cloudflare e' largo 300px: su schermi stretti non deve uscire dalla card. */
+.riquadro {
+  min-height: 65px;
+  max-width: 100%;
+  overflow: hidden;
+}
+
+.errore {
+  margin: 0;
+}

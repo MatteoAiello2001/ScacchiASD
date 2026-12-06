@@ -1,4 +1,4 @@
-/* Il form resta stretto anche se la pagina e' larga (la lista soci usa tutta la larghezza). */
+/* Stessa larghezza del form di iscrizione. */
 :host {
   display: block;
   max-width: 640px;
@@ -10,12 +10,22 @@
   margin: 8px 0 0;
 }
 
-.riprova {
+.istruzioni {
+  margin: 0 0 12px;
+}
+
+.errore {
+  margin: 0 0 12px;
+}
+
+.attesa {
   margin-top: 12px;
 }
 
+/* Su una riga sua, anche dopo il pulsante. */
 .torna {
-  display: inline-block;
+  display: block;
+  width: fit-content;
   margin-top: 20px;
   font-weight: 600;
   color: var(--primario);

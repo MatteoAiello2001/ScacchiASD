@@ -120,12 +120,21 @@ Limiti del piano gratuito:
 - App: 60 minuti di CPU al giorno; l'app si spegne dopo circa 20 minuti senza visite e la prima pagina dopo è lenta (circa 2 minuti). Per evitarlo la Logic App `la-scacchiasd-sveglia` (creata con `infra/crea-sveglia.ps1`) chiama ogni 10 minuti `/api/info` di prod e staging: non usa il database, quindi non consuma le sue ore (non va mai usato un indirizzo che legge il database, come `/api/soci`). Costo circa 0,20 € al mese. Cronologia: portale Azure → `la-scacchiasd-sveglia` → **Cronologia esecuzioni**.
 - Database: va in pausa dopo 60 minuti senza uso (fisso con l'offerta gratuita). Quota di 100.000 secondi vCore al mese, circa 55 ore di database acceso; se finisce, il database si sospende fino al mese successivo. Ogni database (staging e prod) ha la sua quota.
 
-### Protezione del form pubblico
+### Protezione degli indirizzi pubblici
 
-Il form di iscrizione è aperto a tutti, quindi è protetto da:
-- riquadro "non sono un robot" di **Cloudflare Turnstile** (gratuito). Un solo widget per staging e prod, con i due indirizzi azurewebsites.net tra i nomi di dominio. Chiave del sito (pubblica) in `appsettings.json` → `AntiRobot:ChiaveSito`; chiave segreta **solo** nelle impostazioni dell'app su Azure (Impostazioni → Variabili di ambiente) come `AntiRobot__ChiaveSegreta`, mai nel codice. Senza chiave segreta il form rifiuta tutte le richieste. In dev ci sono le chiavi di test di Cloudflare, che passano sempre;
-- limite di 5 richieste all'ora per indirizzo internet (`Iscrizioni:LimiteOrario`);
+Il form di iscrizione, la pagina di conferma dell'email e la lista dei soci (dove è accesa) sono aperti a tutti, quindi sono protetti da:
+- riquadro "non sono un robot" di **Cloudflare Turnstile** (gratuito), lo stesso componente in tutte e tre le pagine (`app-anti-robot`). Il server verifica il token con Cloudflare **prima** di toccare il database: così i programmi automatici non lo svegliano. Un solo widget per staging e prod, con i due indirizzi azurewebsites.net tra i nomi di dominio. Chiave del sito (pubblica) in `appsettings.json` → `AntiRobot:ChiaveSito`; chiave segreta **solo** nelle impostazioni dell'app su Azure (Impostazioni → Variabili di ambiente) come `AntiRobot__ChiaveSegreta`, mai nel codice. Senza chiave segreta il server rifiuta tutte le richieste. In dev ci sono le chiavi di test di Cloudflare, che passano sempre;
+- limiti per indirizzo internet: 5 iscrizioni all'ora (`Iscrizioni:LimiteOrario`) e 30 richieste all'ora tra conferme e lista (`Iscrizioni:LimiteOrarioDatabase`);
+- massimo 3 richieste di iscrizione al giorno con la stessa email;
 - testo dell'email fisso: chi compila sceglie solo il nome.
+
+### Conferma dell'email
+
+Dopo l'iscrizione parte un'email con il pulsante **Conferma la tua email**, che porta alla pagina `/conferma?codice=...` del sito (indirizzo in `Sito:Indirizzo` di `appsettings.{Ambiente}.json`).
+- La pagina non conferma da sola all'apertura: servono il "non sono un robot" e il clic su **Conferma la mia email**. Antivirus e anteprime dei programmi di posta aprono i link per controllarli e confermerebbero al posto della persona.
+- Il codice è di 43 caratteri casuali; nel database c'è solo la sua impronta (SHA-256), quindi chi legge il database non può confermare. Per ora il link non scade.
+- Nella tabella `Soci`: `EmailConfermata` (0/1), `DataRichiesta` e `DataConferma` (vuote per i soci inseriti prima della conferma).
+- Se l'email non parte la richiesta resta salvata (da confermare) e il sito dice di riprovare.
 
 L'area riservata (`/admin/soci`, lista con nomi ed email) è **spenta in prod** (`AreaRiservata:Attiva` = false in `appsettings.Production.json`) finché non c'è il login: in prod i dati si guardano da SSMS. Su staging è accesa: solo dati finti.
 

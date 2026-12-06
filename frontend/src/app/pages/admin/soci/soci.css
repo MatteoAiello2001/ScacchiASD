@@ -38,6 +38,14 @@
   color: var(--testo-tenue);
 }
 
+.istruzioni {
+  margin: 0 0 12px;
+}
+
+.errore {
+  margin: 0;
+}
+
 .riprova {
   margin-top: 12px;
 }
@@ -114,6 +122,10 @@ tbody tr:hover {
   .da-confermare {
     color: #f5c451;
   }
+}
+
+.nessuna {
+  color: var(--testo-tenue);
 }
 
 .vuoto {

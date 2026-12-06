@@ -29,18 +29,6 @@ input:focus {
   outline-offset: -1px;
 }
 
-/* Il riquadro di Cloudflare e' largo 300px: su schermi stretti non deve uscire dalla card. */
-.anti-robot {
-  min-height: 65px;
-  margin-bottom: 12px;
-  max-width: 100%;
-  overflow: hidden;
-}
-
-form .errore {
-  margin: 0 0 12px;
-}
-
 .attesa {
   margin-top: 12px;
 }
