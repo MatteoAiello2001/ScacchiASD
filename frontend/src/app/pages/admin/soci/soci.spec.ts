@@ -35,19 +35,48 @@ describe('SociPage', () => {
     await aggiorna(fixture);
 
     const el = fixture.nativeElement as HTMLElement;
-    expect(el.querySelector('li .nome')?.textContent).toContain('Mario Rossi');
-    expect(el.querySelector('li .email')?.textContent).toContain('mario@esempio.it');
+    expect(el.querySelector('tbody .nome')?.textContent).toContain('Mario Rossi');
+    expect(el.querySelector('tbody .email')?.textContent).toContain('mario@esempio.it');
     expect(el.querySelector('.conteggio')?.textContent).toContain('1');
   });
 
-  it('un socio senza email mostra solo il nome', async () => {
+  it('un socio senza email mostra un trattino', async () => {
     const fixture = crea();
     http.expectOne('/api/soci').flush([{ id: 1, nome: 'Vecchio Socio', email: null }]);
     await aggiorna(fixture);
 
     const el = fixture.nativeElement as HTMLElement;
-    expect(el.querySelector('li .nome')?.textContent).toContain('Vecchio Socio');
-    expect(el.querySelector('li .email')).toBeNull();
+    expect(el.querySelector('tbody .nome')?.textContent).toContain('Vecchio Socio');
+    expect(el.querySelector('tbody .email')?.textContent?.trim()).toBe('—');
+  });
+
+  it('mostra se l email e confermata e quando', async () => {
+    const fixture = crea();
+    http.expectOne('/api/soci').flush([
+      {
+        id: 1,
+        nome: 'Anna Verdi',
+        email: 'anna@esempio.it',
+        dataRichiesta: '2026-12-06T20:00:00+00:00',
+        emailConfermata: true,
+        dataConferma: '2026-12-06T20:05:00+00:00',
+      },
+      {
+        id: 2,
+        nome: 'Mario Rossi',
+        email: 'mario@esempio.it',
+        dataRichiesta: '2026-12-06T21:00:00+00:00',
+        emailConfermata: false,
+        dataConferma: null,
+      },
+    ]);
+    await aggiorna(fixture);
+
+    const righe = (fixture.nativeElement as HTMLElement).querySelectorAll('tbody tr');
+    expect(righe[0].querySelector('.stato')?.textContent).toContain('Sì');
+    expect(righe[0].textContent).toContain('06/12/2026');
+    expect(righe[1].querySelector('.stato')?.textContent).toContain('Da confermare');
+    expect(righe[1].querySelectorAll('.data')[1].textContent?.trim()).toBe('—');
   });
 
   it('mentre carica mostra il caricamento e non il conteggio', async () => {
@@ -86,7 +115,7 @@ describe('SociPage', () => {
     (el.querySelector('.riprova') as HTMLButtonElement).click();
     http.expectOne('/api/soci').flush([{ id: 1, nome: 'Mario Rossi', email: null }]);
     await aggiorna(fixture);
-    expect(el.querySelector('li .nome')?.textContent).toContain('Mario Rossi');
+    expect(el.querySelector('tbody .nome')?.textContent).toContain('Mario Rossi');
   });
 
   it('mostra la scritta Area riservata', async () => {

@@ -101,8 +101,19 @@ export class IscrizionePage {
         next: ({ emailInviata }) => {
           this.esito.set(
             emailInviata
-              ? { testo: `Socio salvato, email inviata a ${email}.`, ok: true }
-              : { testo: "Socio salvato, ma l'email non è stata inviata.", ok: false },
+              ? {
+                  testo:
+                    `La richiesta iscrizione del socio ${nome} è stata ricevuta. ` +
+                    `Devi aver ricevuto una email all'indirizzo ${email} ` +
+                    `dove devi confermare la richiesta di iscrizione.`,
+                  ok: true,
+                }
+              : {
+                  testo:
+                    `La richiesta iscrizione del socio ${nome} è stata ricevuta, ` +
+                    `ma non siamo riusciti a inviare l'email di conferma.`,
+                  ok: false,
+                },
           );
           this.nuovoNome = '';
           this.nuovaEmail = '';
@@ -121,10 +132,11 @@ export class IscrizionePage {
 
 function messaggioErrore(err: {
   status?: number;
-  error?: { errors?: Record<string, unknown> };
+  error?: { errors?: Record<string, unknown>; detail?: string };
 }): string {
   if (err?.status === 429) {
-    return 'Troppe richieste da questa connessione. Riprova tra un’ora.';
+    // Limite per indirizzo email (con spiegazione dal server) o per connessione.
+    return err.error?.detail ?? 'Troppe richieste da questa connessione. Riprova tra un’ora.';
   }
   if (err?.status === 400 && err.error?.errors?.['TokenAntiRobot']) {
     return 'Verifica "non sono un robot" non superata. Riprova.';

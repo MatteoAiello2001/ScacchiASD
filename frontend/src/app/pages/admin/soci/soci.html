@@ -27,18 +27,44 @@
       <p class="errore" role="alert">{{ messaggio }}</p>
       <button type="button" class="riprova" (click)="caricaSoci()">Riprova</button>
     } @else {
-      <ul>
-        @for (socio of soci(); track socio.id) {
-          <li>
-            <span class="nome">{{ socio.nome }}</span>
-            @if (socio.email) {
-              <span class="email">{{ socio.email }}</span>
+      <div class="tabella">
+        <table>
+          <thead>
+            <tr>
+              <th>Nome</th>
+              <th>Email</th>
+              <th>Email confermata</th>
+              <th>Richiesta il</th>
+              <th>Confermata il</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (socio of soci(); track socio.id) {
+              <tr>
+                <td class="nome">{{ socio.nome }}</td>
+                <td class="email">{{ socio.email ?? '—' }}</td>
+                <td>
+                  @if (socio.emailConfermata) {
+                    <span class="stato confermata">Sì</span>
+                  } @else {
+                    <span class="stato da-confermare">Da confermare</span>
+                  }
+                </td>
+                <td class="data">
+                  {{ socio.dataRichiesta ? (socio.dataRichiesta | date: 'dd/MM/yyyy HH:mm') : '—' }}
+                </td>
+                <td class="data">
+                  {{ socio.dataConferma ? (socio.dataConferma | date: 'dd/MM/yyyy HH:mm') : '—' }}
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td class="vuoto" colspan="5">Nessun socio inserito.</td>
+              </tr>
             }
-          </li>
-        } @empty {
-          <li class="vuoto">Nessun socio inserito.</li>
-        }
-      </ul>
+          </tbody>
+        </table>
+      </div>
     }
   </section>
 }

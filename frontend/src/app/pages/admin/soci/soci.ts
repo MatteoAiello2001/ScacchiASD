@@ -1,3 +1,4 @@
+import { DatePipe } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { finalize, timeout } from 'rxjs';
@@ -10,7 +11,7 @@ import { Socio, SocioService } from '../../../services/socio.service';
 // chi conosce l'indirizzo vede la lista: su staging solo dati finti.
 @Component({
   selector: 'app-soci',
-  imports: [RouterLink],
+  imports: [RouterLink, DatePipe],
   templateUrl: './soci.html',
   styleUrl: './soci.css',
 })

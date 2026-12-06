@@ -31,6 +31,7 @@ In Sourcetree o su GitHub: le etichette `v…` accanto ai commit indicano cosa �
 2. Committa sul branch e fai push.
 3. Apri una pull request verso `main`.
 4. La CI (GitHub Actions) controlla backend e frontend. Si fa merge solo con entrambi i controlli verdi.
+   Prima del merge la PR passa anche dal **revisore** (`.claude/agents/revisore.md`, regole in `CLAUDE.md`): un resoconto "da sistemare / da valutare / ok". Con un "da sistemare" la PR non si unisce finché non è risolto o deciso insieme.
 5. **Squash and merge**: il branch si cancella da solo e staging si aggiorna da solo.
 6. Per portare in produzione: nuova etichetta `vX.Y.Z` (Release di GitHub) sull'ultimo commit di `main`.
 

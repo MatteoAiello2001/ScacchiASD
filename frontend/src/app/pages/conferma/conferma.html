@@ -1,0 +1,29 @@
+<section class="card">
+  <h2>Conferma email</h2>
+
+  @let s = stato();
+  @if (s.tipo === 'inCorso') {
+    <div class="caricamento" role="status">
+      <span class="rotella" aria-hidden="true"></span>
+      <span>{{ attesaLunga() ? 'Confermo… ancora qualche secondo' : 'Confermo…' }}</span>
+    </div>
+  } @else if (s.tipo === 'confermata') {
+    <p class="esito" role="status">
+      @if (s.gia) {
+        L'email di {{ s.nome }} era già confermata.
+      } @else {
+        Grazie {{ s.nome }}, la tua email è confermata!
+      }
+    </p>
+    <p class="nota">La richiesta di iscrizione è completa: ti contatteremo noi.</p>
+  } @else if (s.tipo === 'nonValido') {
+    <p class="errore" role="alert">
+      Link di conferma non valido. Controlla di aver aperto il link completo dall'email.
+    </p>
+  } @else {
+    <p class="errore" role="alert">Impossibile confermare l'email in questo momento.</p>
+    <button type="button" class="riprova" (click)="conferma()">Riprova</button>
+  }
+
+  <a routerLink="/" class="torna">← Torna al sito</a>
+</section>

@@ -1,3 +1,10 @@
+/* Il form resta stretto anche se la pagina e' larga (la lista soci usa tutta la larghezza). */
+:host {
+  display: block;
+  max-width: 640px;
+  margin: 0 auto;
+}
+
 label {
   display: block;
   font-size: 0.9rem;
