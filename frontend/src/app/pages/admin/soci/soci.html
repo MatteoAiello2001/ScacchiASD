@@ -24,8 +24,8 @@
               <th>Nome</th>
               <th>Email</th>
               <th>Email confermata</th>
-              <th>Richiesta il</th>
-              <th>Confermata il</th>
+              <th>Data creazione</th>
+              <th>Data conferma</th>
             </tr>
           </thead>
           <tbody>
@@ -36,7 +36,7 @@
                 <td>
                   @if (socio.emailConfermata) {
                     <span class="stato confermata">Sì</span>
-                  } @else if (socio.dataRichiesta) {
+                  } @else if (socio.confermaPrevista) {
                     <span class="stato da-confermare">Da confermare</span>
                   } @else {
                     <!-- Inserito prima che esistesse la conferma dell'email. -->
@@ -44,7 +44,7 @@
                   }
                 </td>
                 <td class="data">
-                  {{ socio.dataRichiesta ? (socio.dataRichiesta | date: 'dd/MM/yyyy HH:mm') : '—' }}
+                  {{ socio.dataCreazione | date: 'dd/MM/yyyy HH:mm' }}
                 </td>
                 <td class="data">
                   {{ socio.dataConferma ? (socio.dataConferma | date: 'dd/MM/yyyy HH:mm') : '—' }}

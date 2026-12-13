@@ -8,11 +8,12 @@ export interface Socio {
   nome: string;
   // Vuota per i soci inseriti prima che esistesse il campo email.
   email: string | null;
-  // Date in formato ISO, con il fuso orario. dataRichiesta e' vuota per i soci inseriti
-  // prima che esistesse.
-  dataRichiesta: string | null;
+  // Date in formato ISO, con il fuso orario. dataCreazione: quando e' arrivata la richiesta.
+  dataCreazione: string;
   emailConfermata: boolean;
   dataConferma: string | null;
+  // Falso per i soci inseriti prima che esistesse la conferma dell'email.
+  confermaPrevista: boolean;
 }
 
 // Risposta all'inserimento: il socio salvato e se l'email di conferma e' partita.

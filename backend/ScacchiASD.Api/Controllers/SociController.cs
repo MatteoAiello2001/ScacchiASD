@@ -31,7 +31,8 @@ public class SociController(
   // Un'unica trasformazione Socio -> SocioDto: usata nelle query (EF legge solo le colonne che
   // servono) e sul socio appena creato.
   private static readonly Expression<Func<Socio, SocioDto>> InDto =
-    s => new SocioDto(s.Id, s.Nome, s.Email, s.DataRichiesta, s.EmailConfermata, s.DataConferma);
+    s => new SocioDto(s.Id, s.Nome, s.Email, s.DataCreazione, s.EmailConfermata, s.DataConferma,
+      s.ImprontaCodiceConferma != null);
   private static readonly Func<Socio, SocioDto> ADto = InDto.Compile();
 
   // Lista e dettaglio: finche' non c'e' il login, chiunque apra la pagina sveglierebbe il database.
@@ -102,7 +103,7 @@ public class SociController(
 
     var adesso = DateTimeOffset.UtcNow;
     var richiesteRecenti = await context.Soci
-      .CountAsync(s => s.Email == email && s.DataRichiesta > adesso.AddDays(-1), ct);
+      .CountAsync(s => s.Email == email && s.DataCreazione > adesso.AddDays(-1), ct);
     if (richiesteRecenti >= MaxRichiestePerEmailAlGiorno)
     {
       return Problem(
@@ -115,7 +116,6 @@ public class SociController(
     {
       Nome = nome,
       Email = email,
-      DataRichiesta = adesso,
       ImprontaCodiceConferma = CodiceConferma.Impronta(codice),
     };
     context.Soci.Add(socio);
