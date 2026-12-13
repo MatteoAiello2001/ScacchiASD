@@ -1,7 +1,8 @@
 # Merge automatico degli aggiornamenti PICCOLI di Dependabot su main, poi rilascio su staging.
 #
 # - Piccolo = correzione (patch) o versione minore (minor): aspetta che i controlli obbligatori
-#   (Backend, Frontend) siano verdi, fa il merge su main e avvia il rilascio su staging.
+#   (Backend, Frontend) siano verdi, fa il merge su main, cancella il ramo della PR e avvia il
+#   rilascio su staging.
 # - Grande (salto di versione, major) o tipo non riconosciuto: non fa niente, la PR resta da guardare.
 # - Se i controlli diventano rossi, questo workflow fallisce e la PR resta aperta.
 # - La produzione non e' toccata: ci si arriva solo con una nuova etichetta vX.Y.Z.
@@ -49,6 +50,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PR: ${{ github.event.pull_request.html_url }}
+          RAMO: ${{ github.event.pull_request.head.ref }}
         run: |
           echo "Aggiornamento ${{ steps.info.outputs.update-type }}: ${{ steps.info.outputs.dependency-names }}"
           # Merge automatico di GitHub: avviene da solo appena i controlli obbligatori sono verdi.
@@ -65,5 +67,10 @@ jobs:
             echo "::error::PR non mergiata entro un'ora: probabilmente un controllo e' rosso. Resta da guardare."
             exit 1
           fi
+          # Il ramo della PR non serve piu': lo si butta. Di solito lo fa gia' GitHub (opzione "cancella il
+          # ramo dopo il merge"), ma a volte no: e' successo con la #27. Se la cancellazione non riesce
+          # (per esempio perche' GitHub l'ha gia' fatta) si va avanti lo stesso con il rilascio.
+          gh api --method DELETE "repos/$GITHUB_REPOSITORY/git/refs/heads/$RAMO" \
+            && echo "Ramo $RAMO cancellato" || echo "Ramo $RAMO non cancellato (forse gia' fatto da GitHub)"
           gh workflow run deploy.yml --ref main --repo "$GITHUB_REPOSITORY"
           echo "### Merge su main fatto e rilascio su staging avviato" >> "$GITHUB_STEP_SUMMARY"
