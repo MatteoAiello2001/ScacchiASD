@@ -133,7 +133,7 @@ Il form di iscrizione, la pagina di conferma dell'email e la lista dei soci (dov
 Dopo l'iscrizione parte un'email con il pulsante **Conferma la tua email**, che porta alla pagina `/conferma?codice=...` del sito (indirizzo in `Sito:Indirizzo` di `appsettings.{Ambiente}.json`).
 - La pagina non conferma da sola all'apertura: servono il "non sono un robot" e il clic su **Conferma la mia email**. Antivirus e anteprime dei programmi di posta aprono i link per controllarli e confermerebbero al posto della persona.
 - Il codice è di 43 caratteri casuali; nel database c'è solo la sua impronta (SHA-256), quindi chi legge il database non può confermare. Per ora il link non scade.
-- Nella tabella `Soci`: `EmailConfermata` (0/1), `DataRichiesta` e `DataConferma` (vuote per i soci inseriti prima della conferma).
+- Nella tabella `Soci`: `EmailConfermata` (0/1) e `DataConferma` (vuota finché non conferma); la richiesta è la `DataCreazione` (campi comuni, vedi "Database"). Per i soci inseriti prima della conferma dell'email (senza data di richiesta) `DataCreazione` è il giorno in cui la migration `CampiComuni` è arrivata su quel database.
 - Nell'email c'è il riepilogo dei dati inseriti ("I tuoi dati": Nome, Email), come la ricevuta di un modulo online. Per un campo nuovo del form si aggiunge una riga al riepilogo in `SociController.Create`.
 - Se l'email non parte la richiesta resta salvata (da confermare) e il sito dice di riprovare. Nel log c'è l'errore ma non l'indirizzo.
 
@@ -209,6 +209,13 @@ npm start
 ## Database (migration EF Core)
 
 Lo schema del database è definito nel backend (`Models/` e `Data/ScacchiASDContext.cs`). Le migration lo portano sul database.
+
+Ogni tabella eredita da `Models/EntitaBase.cs` tre campi comuni, sempre le prime tre colonne:
+- `Id`: numero che cresce da solo;
+- `DataCreazione`: quando la riga è stata inserita;
+- `DataModifica`: l'ultima modifica (alla creazione è uguale a `DataCreazione`).
+
+Le due date le mette `ScacchiASDContext` a ogni salvataggio, per tutte le tabelle. Hanno anche un valore di riserva del database (`SYSDATETIMEOFFSET()`), così una riga inserita a mano da SSMS ha comunque le date; se invece si **modifica** una riga a mano, `DataModifica` va aggiornata a mano.
 
 Da `backend`:
 

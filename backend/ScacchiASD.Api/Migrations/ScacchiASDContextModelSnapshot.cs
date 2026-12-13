@@ -26,32 +26,47 @@ namespace ScacchiASD.Api.Migrations
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
+                        .HasColumnType("int")
+                        .HasColumnOrder(0);
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
                     b.Property<DateTimeOffset?>("DataConferma")
-                        .HasColumnType("datetimeoffset");
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnOrder(6);
 
-                    b.Property<DateTimeOffset?>("DataRichiesta")
-                        .HasColumnType("datetimeoffset");
+                    b.Property<DateTimeOffset>("DataCreazione")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnOrder(1)
+                        .HasDefaultValueSql("SYSDATETIMEOFFSET()");
+
+                    b.Property<DateTimeOffset>("DataModifica")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnOrder(2)
+                        .HasDefaultValueSql("SYSDATETIMEOFFSET()");
 
                     b.Property<string>("Email")
                         .HasMaxLength(254)
-                        .HasColumnType("nvarchar(254)");
+                        .HasColumnType("nvarchar(254)")
+                        .HasColumnOrder(4);
 
                     b.Property<bool>("EmailConfermata")
-                        .HasColumnType("bit");
+                        .HasColumnType("bit")
+                        .HasColumnOrder(5);
 
                     b.Property<string>("ImprontaCodiceConferma")
                         .HasMaxLength(64)
                         .HasColumnType("nchar(64)")
+                        .HasColumnOrder(7)
                         .IsFixedLength();
 
                     b.Property<string>("Nome")
                         .IsRequired()
                         .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)");
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnOrder(3);
 
                     b.HasKey("Id");
 
@@ -59,7 +74,7 @@ namespace ScacchiASD.Api.Migrations
                         .IsUnique()
                         .HasFilter("[ImprontaCodiceConferma] IS NOT NULL");
 
-                    b.HasIndex("Email", "DataRichiesta");
+                    b.HasIndex("Email", "DataCreazione");
 
                     b.ToTable("Soci", (string)null);
                 });

@@ -81,25 +81,28 @@ describe('SociPage', () => {
         id: 1,
         nome: 'Anna Verdi',
         email: 'anna@esempio.it',
-        dataRichiesta: '2026-12-06T20:00:00+00:00',
+        dataCreazione: '2026-12-06T20:00:00+00:00',
         emailConfermata: true,
         dataConferma: '2026-12-06T20:05:00+00:00',
+        confermaPrevista: true,
       },
       {
         id: 2,
         nome: 'Mario Rossi',
         email: 'mario@esempio.it',
-        dataRichiesta: '2026-12-06T21:00:00+00:00',
+        dataCreazione: '2026-12-06T21:00:00+00:00',
         emailConfermata: false,
         dataConferma: null,
+        confermaPrevista: true,
       },
       {
         id: 3,
         nome: 'Vecchio Socio',
         email: null,
-        dataRichiesta: null,
+        dataCreazione: '2026-12-13T22:00:00+00:00',
         emailConfermata: false,
         dataConferma: null,
+        confermaPrevista: false,
       },
     ]);
     await aggiorna(fixture);
@@ -112,6 +115,8 @@ describe('SociPage', () => {
     // Inserito prima della conferma email: ne' "Si'" ne' "Da confermare".
     expect(righe[2].querySelector('.stato')).toBeNull();
     expect(righe[2].querySelector('.nessuna')?.textContent?.trim()).toBe('—');
+    // La data di creazione c'e' sempre, anche per i soci vecchi.
+    expect(righe[2].querySelectorAll('.data')[0].textContent).toContain('13/12/2026');
   });
 
   it('mentre carica mostra il caricamento e non il conteggio', async () => {
