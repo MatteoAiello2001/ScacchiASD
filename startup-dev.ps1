@@ -61,12 +61,18 @@ if ($Automatico) {
 # Prova sia 127.0.0.1 (IPv4) sia ::1 (IPv6): il frontend (ng serve) ascolta solo su ::1, il backend
 # su tutti e due. Il TcpClient di Windows PowerShell senza parametri prova solo IPv4: con quello il
 # frontend acceso sembrava spento e l'avvio aspettava 3 minuti per poi scrivere un errore falso.
+# Prima ::1, dove ascoltano tutti e due: un indirizzo dove nessuno ascolta fa perdere ~2 secondi.
+# Tutto dentro il try: su un PC con IPv6 spento anche creare il collegamento puo' dare errore.
 function Porta-Aperta([int]$porta) {
-  foreach ($indirizzo in [System.Net.IPAddress]::Loopback, [System.Net.IPAddress]::IPv6Loopback) {
-    $client = New-Object System.Net.Sockets.TcpClient($indirizzo.AddressFamily)
-    try { $client.Connect($indirizzo, $porta); return $true }
+  foreach ($indirizzo in [System.Net.IPAddress]::IPv6Loopback, [System.Net.IPAddress]::Loopback) {
+    $client = $null
+    try {
+      $client = New-Object System.Net.Sockets.TcpClient($indirizzo.AddressFamily)
+      $client.Connect($indirizzo, $porta)
+      return $true
+    }
     catch { }
-    finally { $client.Dispose() }
+    finally { if ($client) { $client.Dispose() } }
   }
   return $false
 }
