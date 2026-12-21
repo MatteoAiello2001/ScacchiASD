@@ -8,7 +8,7 @@
 #   .\startup-dev.ps1 -Automatico              accende il dev nascosto, senza finestre ne' browser,
 #                                              con i log in C:\All\Logs\ScacchiASD (usato al login)
 #   .\startup-dev.ps1 -AttivaAvvioAutomatico   crea l'attivita' dell'Utilita' di pianificazione
-#                                              \ScacchiASD\ScacchiASD DEV: al login lancia -Automatico
+#                                              \All\ScacchiASD\ScacchiASD DEV: al login lancia -Automatico
 #   .\startup-dev.ps1 -TogliAvvioAutomatico    toglie quell'attivita'
 # (da cmd: powershell -ExecutionPolicy Bypass -File .\startup-dev.ps1 [opzione])
 
@@ -25,7 +25,7 @@ $frontend = Join-Path $PSScriptRoot 'frontend'
 $portaBackend  = 7244
 $portaFrontend = 4201
 $cartellaLog   = 'C:\All\Logs\ScacchiASD'
-$attivitaCartella = '\ScacchiASD\'
+$attivitaCartella = '\All\ScacchiASD\'   # tutte le attivita' personali stanno sotto \All\
 $attivitaNome     = 'ScacchiASD DEV'
 
 # ---------------------------------------------------------------- avvio automatico al login
