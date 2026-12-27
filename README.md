@@ -48,7 +48,7 @@ Per non scoprire gli errori solo sulla pull request, gli stessi controlli si lan
 
 ### Dipendenze
 
-Dependabot apre ogni lunedì pull request su `main`, raggruppate, con gli aggiornamenti di NuGet, npm e GitHub Actions. Le major di Angular sono escluse: si fanno a mano con `ng update`.
+Dependabot apre le pull request su `main` **il primo giorno del mese**: una con gli aggiornamenti piccoli del backend (NuGet), una con quelli del frontend (npm), una per GitHub Actions. I salti di versione di NuGet e npm hanno una PR ciascuno. Le **correzioni di sicurezza** arrivano appena escono. Le major di Angular sono escluse: si fanno a mano con `ng update`.
 
 Il workflow **Dependabot automatico** (`.github/workflows/dependabot-automatico.yml`) gestisce da solo gli aggiornamenti **piccoli** (correzioni e versioni minori): aspetta i controlli verdi, fa il merge su `main`, cancella il ramo della PR e avvia il rilascio su staging. Gli aggiornamenti **grandi** (salti di versione) restano aperti da guardare a mano. In produzione arrivano con la prossima etichetta.
 
