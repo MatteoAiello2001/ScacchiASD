@@ -1,0 +1,48 @@
+<section class="card">
+  <h2>Nuovo socio</h2>
+  <form (ngSubmit)="addMember()">
+    <label for="fullName">Nome</label>
+    <input
+      id="fullName"
+      type="text"
+      name="fullName"
+      placeholder="Es. Mario Rossi"
+      autocomplete="off"
+      [maxlength]="fullNameMaxLength"
+      [(ngModel)]="newFullName"
+    />
+
+    <label for="email">Email</label>
+    <input
+      id="email"
+      type="email"
+      name="email"
+      placeholder="Es. mario.rossi@email.it"
+      autocomplete="off"
+      [maxlength]="emailMaxLength"
+      [(ngModel)]="newEmail"
+    />
+
+    <!-- Riquadro "non sono un robot" (Cloudflare Turnstile). -->
+    <app-anti-robot (token)="antiRobotToken.set($event)" />
+
+    <button
+      type="submit"
+      [disabled]="sending() || !antiRobotToken() || !newFullName.trim() || !newEmail.trim()"
+    >
+      {{ sending() ? 'Salvo...' : 'Aggiungi' }}
+    </button>
+  </form>
+
+  @if (sending()) {
+    <app-waiting class="waiting" [phase]="waiting.phase()" />
+  }
+
+  @if (result(); as e) {
+    <p [class]="e.ok ? 'result' : 'error'" role="status">{{ e.text }}</p>
+  }
+
+  @if (sendError(); as message) {
+    <p class="error" role="alert">{{ message }}</p>
+  }
+</section>

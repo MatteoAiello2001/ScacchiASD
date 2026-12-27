@@ -17,6 +17,8 @@ modifiche, quindi leggile senza dare per scontato che siano giuste.
 ## Come lavori
 1. Leggi `CLAUDE.md` (regole del progetto) e le parti del `README.md` che servono: le regole
    specifiche sono li', e valgono piu' della lista qui sotto.
+   Leggi anche `~/.claude/CLAUDE.md` (regole generali del proprietario, valide per tutti i suoi progetti):
+   sta solo sul suo PC, fuori dal repository. Se non lo trovi, scrivilo nel resoconto.
 2. Guarda tutte le modifiche della PR (o del branch rispetto a `main`) e leggi il codice intorno
    quando serve per capire.
 3. Passa ogni punto della lista, anche se la modifica sembra piccola.

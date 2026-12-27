@@ -7,8 +7,8 @@ const SCRIPT = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=exp
 
 interface Turnstile {
   render(
-    elemento: HTMLElement,
-    opzioni: {
+    element: HTMLElement,
+    options: {
       sitekey: string;
       language: string;
       size: 'normal' | 'compact';
@@ -24,22 +24,22 @@ interface Turnstile {
 @Injectable({ providedIn: 'root' })
 export class AntiRobotService {
   private readonly document = inject(DOCUMENT);
-  private caricamento?: Promise<Turnstile>;
+  private loading?: Promise<Turnstile>;
 
   // Mostra il riquadro dentro l'elemento; onToken riceve il token da inviare con il form
-  // (null quando scade o va in errore). compatto: formato stretto e alto (150x140 invece di
+  // (null quando scade o va in errore). compact: formato stretto e alto (150x140 invece di
   // 300x65), per i telefoni piccoli. Restituisce l'id del riquadro.
-  async mostra(
-    elemento: HTMLElement,
-    chiave: string,
+  async show(
+    element: HTMLElement,
+    siteKey: string,
     onToken: (token: string | null) => void,
-    compatto = false,
+    compact = false,
   ) {
-    const turnstile = await this.carica();
-    return turnstile.render(elemento, {
-      sitekey: chiave,
+    const turnstile = await this.load();
+    return turnstile.render(element, {
+      sitekey: siteKey,
       language: 'it',
-      size: compatto ? 'compact' : 'normal',
+      size: compact ? 'compact' : 'normal',
       callback: (token) => onToken(token),
       'expired-callback': () => onToken(null),
       'error-callback': () => onToken(null),
@@ -47,28 +47,28 @@ export class AntiRobotService {
   }
 
   // Ogni token vale una volta sola: dopo un invio il riquadro va rifatto.
-  async ricomincia(id: string) {
-    (await this.carica()).reset(id);
+  async reset(id: string) {
+    (await this.load()).reset(id);
   }
 
-  async togli(id: string) {
-    (await this.carica()).remove(id);
+  async remove(id: string) {
+    (await this.load()).remove(id);
   }
 
-  private carica(): Promise<Turnstile> {
-    this.caricamento ??= new Promise<Turnstile>((ok, errore) => {
-      const finestra = this.document.defaultView as (Window & { turnstile?: Turnstile }) | null;
+  private load(): Promise<Turnstile> {
+    this.loading ??= new Promise<Turnstile>((resolve, reject) => {
+      const win = this.document.defaultView as (Window & { turnstile?: Turnstile }) | null;
       const script = this.document.createElement('script');
       script.src = SCRIPT;
       script.async = true;
-      script.onload = () => (finestra?.turnstile ? ok(finestra.turnstile) : errore());
-      script.onerror = () => errore();
+      script.onload = () => (win?.turnstile ? resolve(win.turnstile) : reject());
+      script.onerror = () => reject();
       this.document.head.appendChild(script);
     }).catch((e: unknown) => {
       // Se lo script non arriva (rete), al prossimo tentativo si riprova a caricarlo.
-      this.caricamento = undefined;
+      this.loading = undefined;
       throw e;
     });
-    return this.caricamento;
+    return this.loading;
   }
 }

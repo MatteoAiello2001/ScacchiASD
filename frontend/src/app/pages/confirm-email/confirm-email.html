@@ -1,0 +1,42 @@
+<section class="card">
+  <h2>Conferma email</h2>
+
+  @let s = state();
+  @if (s.type === 'confirmed') {
+    <p class="result" role="status">
+      @if (s.already) {
+        L'email di {{ s.fullName }} era già confermata.
+      } @else {
+        Grazie {{ s.fullName }}, la tua email è confermata!
+      }
+    </p>
+    <p class="note">La richiesta di iscrizione è completa: ti contatteremo noi.</p>
+  } @else if (s.type === 'invalid') {
+    <p class="error" role="alert">
+      Link di conferma non valido. Controlla di aver aperto il link completo dall'email.
+    </p>
+  } @else {
+    <!-- Stesso blocco per pronta, in corso ed errore: il riquadro resta al suo posto. -->
+    <p class="instructions">Clicca il pulsante per confermare la tua richiesta di iscrizione.</p>
+    <app-anti-robot (token)="antiRobotToken.set($event)" />
+
+    @if (s.type === 'error') {
+      <p class="error" role="alert">{{ s.message }}</p>
+    }
+
+    <button
+      type="button"
+      class="confirm"
+      [disabled]="s.type === 'inProgress' || !antiRobotToken()"
+      (click)="confirm()"
+    >
+      {{ s.type === 'inProgress' ? 'Confermo…' : 'Conferma la mia email' }}
+    </button>
+
+    @if (s.type === 'inProgress') {
+      <app-waiting class="waiting" [phase]="waiting.phase()" />
+    }
+  }
+
+  <a routerLink="/" class="back">← Torna al sito</a>
+</section>

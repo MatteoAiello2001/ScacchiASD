@@ -16,12 +16,12 @@ import { InfoService } from '../../services/info.service';
 
 // Larghezza del riquadro normale di Cloudflare: se lo spazio e' meno, si usa quello compatto
 // (telefoni stretti, es. 320px: tolti i margini della pagina restano circa 250px).
-const LARGHEZZA_NORMALE = 300;
+const NORMAL_WIDTH = 300;
 
 // Riquadro "non sono un robot" (Cloudflare Turnstile), lo stesso per form di iscrizione,
 // conferma dell'email e lista dei soci: prima di toccare il database il server vuole il token.
 // Uso: <app-anti-robot (token)="..." />; il token arriva quando il controllo e' superato
-// (null quando scade). Dopo ogni invio la pagina chiama ricomincia(): ogni token vale una volta.
+// (null quando scade). Dopo ogni invio la pagina chiama reset(): ogni token vale una volta.
 @Component({
   selector: 'app-anti-robot',
   templateUrl: './anti-robot.html',
@@ -33,51 +33,51 @@ export class AntiRobotComponent {
   readonly token = output<string | null>();
 
   // undefined mentre /api/info risponde; '' se manca la chiave o /api/info non risponde.
-  private readonly chiave = toSignal(
+  private readonly siteKey = toSignal(
     inject(InfoService)
       .getInfo()
       .pipe(
-        map((info) => info.chiaveAntiRobot ?? ''),
+        map((info) => info.antiRobotKey ?? ''),
         catchError(() => of('')),
       ),
   );
-  protected readonly nonDisponibile = computed(() => this.chiave() === '');
-  protected readonly erroreCaricamento = signal(false);
+  protected readonly unavailable = computed(() => this.siteKey() === '');
+  protected readonly loadError = signal(false);
 
-  private readonly riquadro = viewChild.required<ElementRef<HTMLElement>>('riquadro');
+  private readonly widget = viewChild.required<ElementRef<HTMLElement>>('widget');
   private id: string | null = null;
-  private distrutto = false;
+  private destroyed = false;
 
   constructor() {
     // Il riquadro compare appena si conosce la chiave.
     effect(() => {
-      const chiave = this.chiave();
-      if (!chiave || this.id) return;
-      const elemento = this.riquadro().nativeElement;
+      const siteKey = this.siteKey();
+      if (!siteKey || this.id) return;
+      const element = this.widget().nativeElement;
       this.antiRobot
-        .mostra(
-          elemento,
-          chiave,
+        .show(
+          element,
+          siteKey,
           (token) => this.token.emit(token),
-          elemento.clientWidth < LARGHEZZA_NORMALE,
+          element.clientWidth < NORMAL_WIDTH,
         )
         .then((id) => {
           this.id = id;
           // Pagina chiusa prima che il riquadro fosse pronto: lo si toglie subito.
-          if (this.distrutto) void this.antiRobot.togli(id);
+          if (this.destroyed) void this.antiRobot.remove(id);
         })
-        .catch(() => this.erroreCaricamento.set(true));
+        .catch(() => this.loadError.set(true));
     });
 
     inject(DestroyRef).onDestroy(() => {
-      this.distrutto = true;
-      if (this.id) void this.antiRobot.togli(this.id);
+      this.destroyed = true;
+      if (this.id) void this.antiRobot.remove(this.id);
     });
   }
 
   // Il token appena usato non vale piu': il riquadro riparte e ne dara' uno nuovo.
-  ricomincia(): void {
+  reset(): void {
     this.token.emit(null);
-    if (this.id) void this.antiRobot.ricomincia(this.id);
+    if (this.id) void this.antiRobot.reset(this.id);
   }
 }

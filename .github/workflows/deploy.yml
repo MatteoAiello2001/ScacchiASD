@@ -175,7 +175,7 @@ jobs:
             risposta=$(curl --silent --max-time 60 "$INDIRIZZO/api/info" || true)
             echo "Tentativo $i: $risposta"
             case "$risposta" in
-              *"\"versione\":\"$VERSIONE\""*) echo "Il sito risponde con la versione $VERSIONE"; exit 0 ;;
+              *"\"version\":\"$VERSIONE\""*) echo "Il sito risponde con la versione $VERSIONE"; exit 0 ;;
             esac
             sleep 15
           done
@@ -254,7 +254,7 @@ jobs:
             risposta=$(curl --silent --max-time 60 "$INDIRIZZO/api/info" || true)
             echo "Tentativo $i: $risposta"
             case "$risposta" in
-              *"\"versione\":\"$VERSIONE\""*) echo "Il sito risponde con la versione $VERSIONE"; exit 0 ;;
+              *"\"version\":\"$VERSIONE\""*) echo "Il sito risponde con la versione $VERSIONE"; exit 0 ;;
             esac
             sleep 15
           done

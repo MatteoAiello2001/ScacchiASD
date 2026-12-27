@@ -22,19 +22,19 @@ export class App {
   );
 
   // Scritta gialla solo fuori da prod (DEVELOPMENT, STAGING).
-  protected readonly ambiente = computed(() => {
-    const ambiente = this.info()?.ambiente;
-    return ambiente && ambiente !== 'Production' ? ambiente : null;
+  protected readonly environment = computed(() => {
+    const environment = this.info()?.environment;
+    return environment && environment !== 'Production' ? environment : null;
   });
 
-  protected readonly versione = computed(() => this.info()?.versione ?? '');
+  protected readonly version = computed(() => this.info()?.version ?? '');
 
   // Link all'area riservata solo dove e' attiva (spenta in prod finche' non c'e' il login).
-  protected readonly areaRiservata = computed(() => this.info()?.areaRiservata ?? false);
+  protected readonly reservedArea = computed(() => this.info()?.reservedArea ?? false);
 
   // Nell'area riservata il link "Area riservata" in fondo non serve (c'e' gia' "Torna al modulo").
   private readonly router = inject(Router);
-  protected readonly inAreaRiservata = toSignal(
+  protected readonly inReservedArea = toSignal(
     this.router.events.pipe(
       filter((e) => e instanceof NavigationEnd),
       map(() => this.router.url.startsWith('/admin')),

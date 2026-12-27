@@ -14,7 +14,10 @@ si aggiunge qui nella stessa PR.
 
 ## Codice
 - Indentazione: sempre 2 spazi (`.editorconfig`), in ogni tipo di file.
-- Nomi del dominio in italiano (`Socio`, tabella `Soci`, `/api/soci`); commenti in italiano che spiegano il perche'.
+- Nomi in inglese nel codice e nel database (`Member`, tabella `Members`, `/api/members`).
+  Restano in italiano: le scritte del sito e delle email, gli indirizzi delle pagine (`/conferma`, `/admin/soci`: i link gia'
+  inviati devono funzionare), i nomi delle impostazioni (es. `AntiRobot:ChiaveSegreta`) e i commenti, che spiegano il perche'.
+- I nomi di tabelle e colonne nuove li approva il proprietario prima di crearle.
 - Ogni comportamento nuovo ha i suoi test, compresi i casi di errore. Il backend per ora non ha un progetto
   di test (SCAC-1): finche' non c'e', le modifiche al backend si provano a mano in locale e la prova si scrive nella PR.
 - Prima del push: `dotnet format`, `dotnet build`, `npm run format:check`, `npm run build`, `npm run test:ci` (vedi README).
@@ -38,19 +41,19 @@ si aggiunge qui nella stessa PR.
 - Sul database di staging solo dati finti.
 
 ## Database e costi Azure
-- Ogni tabella (tranne `__EFMigrationsHistory` di EF) eredita da `EntitaBase`: `Id` (numero che cresce da solo),
-  `DataCreazione` e `DataModifica`, sempre le prime tre colonne e in quest'ordine, poi tutte le altre.
-  Le date le mette `ScacchiASDContext` a ogni salvataggio: mai a mano nel codice. `Id` non si mostra nelle pagine.
+- `SysCreation` e `SysModified` le mette `ScacchiASDContext` a ogni salvataggio: mai a mano nel codice.
+  `Id` non si mostra nelle pagine.
 - Se a una tabella che esiste serve un ordine di colonne diverso, la migration la ricostruisce (SQL Server aggiunge
   le colonne nuove sempre in fondo): esempio `CampiComuni`. Prima di unirla si prova su un database di prova:
   dalla versione di prod, ritorno indietro e di nuovo avanti, database vuoto.
-- Stessi nomi nel database e nelle pagine: la colonna `DataCreazione` sul sito si chiama "Data creazione".
+- Ogni colonna ha una sola scritta italiana sul sito, sempre la stessa (`SysCreation` = "Data creazione"): tabella nel README.
 - Il database gratuito ha circa 55 ore al mese per ambiente: niente deve svegliarlo senza motivo (avvio dell'app,
   sveglia `la-scacchiasd-sveglia`, apertura delle pagine pubbliche). Si sveglia solo quando una persona (superato il "non sono un robot")
   salva, conferma l'email o apre la lista.
 - La sveglia chiama solo `/api/info`, che non usa il database.
 - Le migration le applica il rilascio (passo "Aggiorna database" di `deploy.yml`), non l'app all'avvio.
   Devono solo aggiungere (niente colonne tolte o rinominate di colpo): la versione ancora online deve continuare a funzionare.
+  Unica eccezione, decisa dal proprietario: `EnglishNames` (nomi in inglese), con il form fermo per qualche minuto durante il rilascio.
   Dopo `migrations add`: `dotnet format whitespace` (EF genera 4 spazi).
 - Ogni attesa sul database (fino a qualche minuto quando si sveglia) ha un messaggio per l'utente e tentativi automatici.
 - Nuove risorse o servizi a pagamento: si dicono prima, con il costo.

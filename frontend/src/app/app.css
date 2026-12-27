@@ -1,10 +1,10 @@
 header {
-  background: var(--primario);
+  background: var(--primary);
   color: #fff;
   margin-bottom: 24px;
 }
 
-header .contenuto {
+header .content {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -29,7 +29,7 @@ h1 {
   gap: 8px;
 }
 
-.ambiente {
+.environment {
   font-size: 0.75rem;
   font-weight: 600;
   text-transform: uppercase;
@@ -39,12 +39,12 @@ h1 {
   padding: 2px 8px;
 }
 
-.versione {
+.version {
   font-size: 0.75rem;
   opacity: 0.75;
 }
 
-.contenuto {
+.content {
   max-width: 960px;
   margin: 0 auto;
   padding-left: 16px;
@@ -68,5 +68,5 @@ footer {
 }
 
 footer a {
-  color: var(--testo-tenue);
+  color: var(--text-muted);
 }
