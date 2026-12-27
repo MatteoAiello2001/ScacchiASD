@@ -48,7 +48,7 @@ Per non scoprire gli errori solo sulla pull request, gli stessi controlli si lan
 
 ### Dipendenze
 
-Dependabot apre ogni lunedì pull request su `main`, raggruppate, con gli aggiornamenti di NuGet, npm e GitHub Actions. Le major di Angular sono escluse: si fanno a mano con `ng update`.
+Dependabot apre le pull request su `main` **il primo giorno del mese**: una con gli aggiornamenti piccoli del backend (NuGet), una con quelli del frontend (npm), una per GitHub Actions. I salti di versione di NuGet e npm hanno una PR ciascuno. Le **correzioni di sicurezza** arrivano appena escono. Le major di Angular sono escluse: si fanno a mano con `ng update`.
 
 Il workflow **Dependabot automatico** (`.github/workflows/dependabot-automatico.yml`) gestisce da solo gli aggiornamenti **piccoli** (correzioni e versioni minori): aspetta i controlli verdi, fa il merge su `main`, cancella il ramo della PR e avvia il rilascio su staging. Gli aggiornamenti **grandi** (salti di versione) restano aperti da guardare a mano. In produzione arrivano con la prossima etichetta.
 
@@ -165,6 +165,8 @@ Il frontend usa la 4201 (non la 4200 predefinita di Angular) per poter girare in
 ### Dev sempre acceso
 
 Backend e frontend si accendono **da soli al login su Windows** e restano accesi: http://localhost:4201 è pronto un minuto circa dopo l'accesso. Entrambi si **ricaricano da soli** quando cambia il codice (backend con `dotnet watch`, frontend con `ng serve`): non serve riavviarli. Mostrano sempre il **branch su cui si trova il PC**.
+
+Prima di accendere il sito, l'avvio automatico **scarica da solo le novità di `main`** (`git pull --ff-only`) e, se è cambiato l'elenco dei pacchetti, li installa. Se il PC è su un altro branch aggiorna solo `main`, senza spostarsi: il branch e i file del lavoro in corso restano com'erano. Se è su `main` con modifiche non ancora in un commit, o manca internet, non tocca niente. Il sito parte in ogni caso, e in `avvio.log` c'è scritto cosa è stato fatto. Vale per accensione, riavvio e nuovo accesso a Windows, non quando il PC si risveglia dalla sospensione.
 
 L'avvio automatico è un'attività dell'**Utilità di pianificazione** di Windows (cartella `\All\ScacchiASD`, attività `ScacchiASD DEV`): al login, con 30 secondi di ritardo, lancia `startup-dev.ps1 -Automatico`, **senza finestre** né browser. Quello che backend e frontend scriverebbero nelle finestre va nei log in `C:\All\Logs\ScacchiASD` (`backend.log`, `frontend.log`, `avvio.log`), che ripartono puliti a ogni avvio. Si crea o si toglie con:
 

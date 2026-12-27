@@ -7,6 +7,7 @@
 #   .\startup-dev.ps1                          accende il dev con due finestre visibili e apre il browser
 #   .\startup-dev.ps1 -Automatico              accende il dev nascosto, senza finestre ne' browser,
 #                                              con i log in C:\All\Logs\ScacchiASD (usato al login)
+#                                              e, se si puo', prima scarica le novita' di main da GitHub
 #   .\startup-dev.ps1 -AttivaAvvioAutomatico   crea l'attivita' dell'Utilita' di pianificazione
 #                                              \All\ScacchiASD\ScacchiASD DEV: al login lancia -Automatico
 #   .\startup-dev.ps1 -TogliAvvioAutomatico    toglie quell'attivita'
@@ -109,6 +110,91 @@ function Avvia([string]$titolo, [string]$cartella, [string[]]$variabili, [string
     )
   }
 }
+
+# True se il computer riesce a collegarsi a GitHub. Subito dopo il login il wifi puo' non essere ancora
+# pronto: riprova per $secondi. Serve anche a non restare appesi: git senza rete puo' aspettare minuti.
+function Attendi-Internet([int]$secondi) {
+  $scadenza = (Get-Date).AddSeconds($secondi)
+  do {
+    $client = New-Object System.Net.Sockets.TcpClient
+    try { if ($client.ConnectAsync('github.com', 443).Wait(5000)) { return $true } }
+    catch { }
+    finally { $client.Dispose() }
+    Start-Sleep -Seconds 2
+  } while ((Get-Date) -lt $scadenza)
+  return $false
+}
+
+# Esegue git nella cartella del progetto e restituisce quello che scrive; l'esito e' in $LASTEXITCODE.
+# "Continue": git scrive anche i messaggi normali come errori, e con "Stop" lo script si fermerebbe.
+function Esegui-Git([string[]]$parametri) {
+  $ErrorActionPreference = 'Continue'
+  & git -C $PSScriptRoot -c http.lowSpeedLimit=1000 -c http.lowSpeedTime=30 @parametri 2>&1 | ForEach-Object { "$_" }
+}
+
+# Scarica da GitHub le novita' di main (es. gli aggiornamenti uniti da Dependabot).
+# - PC su main: pull, e installa i pacchetti se sono cambiati. Con modifiche non in un commit non tocca niente.
+# - PC su un altro ramo: aggiorna solo main, senza spostarsi. Il ramo e i file del lavoro in corso restano com'erano.
+# Non ferma mai l'avvio del sito: se qualcosa non va lo scrive nel log e si parte con quello che c'e' gia'.
+function Aggiorna-Codice {
+  # Nessuna finestra di accesso a GitHub: qui sarebbe nascosta e bloccherebbe l'avvio.
+  $env:GIT_TERMINAL_PROMPT = '0'
+  $env:GCM_INTERACTIVE = 'never'
+  try {
+    $ramo = Esegui-Git 'branch', '--show-current'
+    if ($LASTEXITCODE -ne 0) { throw "git non funziona: $ramo" }
+    $suMain = $ramo -eq 'main'
+    if ($suMain) {
+      $modifiche = @(Esegui-Git 'status', '--porcelain')
+      if ($LASTEXITCODE -ne 0) { throw "git status non riuscito: $modifiche" }
+      if ($modifiche.Count -gt 0) {
+        Write-Host "Pull saltata: ci sono modifiche non ancora in un commit:`n$($modifiche -join "`n")" -ForegroundColor Yellow
+        return
+      }
+    }
+    if (-not (Attendi-Internet 60)) {
+      Write-Host 'Pull saltata: GitHub non raggiungibile (manca internet?).' -ForegroundColor Yellow
+      return
+    }
+
+    $prima = Esegui-Git 'rev-parse', '--short', 'main'
+    if ($LASTEXITCODE -ne 0) { throw "ramo main non trovato sul PC: $prima" }
+    # Tutti e due vanno solo avanti: se main ha commit locali non ancora su GitHub si fermano senza unire niente.
+    # fetch main:main aggiorna main senza passarci sopra, quindi i file aperti non cambiano.
+    if ($suMain) { $esito = Esegui-Git 'pull', '--ff-only', 'origin', 'main' }
+    else { $esito = Esegui-Git 'fetch', 'origin', 'main:main' }
+    if ($LASTEXITCODE -ne 0) { throw "aggiornamento di main non riuscito:`n$($esito -join "`n")" }
+    $dopo = Esegui-Git 'rev-parse', '--short', 'main'
+    if ($prima -eq $dopo) { Write-Host "main gia' aggiornato ($dopo)." -ForegroundColor Green }
+    else {
+      Write-Host "main aggiornato da $prima a ${dopo}:" -ForegroundColor Green
+      Esegui-Git 'log', '--format=  %h %s', "$prima..$dopo" | Write-Host
+    }
+    if (-not $suMain) {
+      Write-Host "Il PC resta sul ramo '$ramo', senza modifiche ai file." -ForegroundColor Green
+      return
+    }
+
+    # npm riscrive node_modules\.package-lock.json a ogni installazione: se package-lock.json e' piu' recente
+    # i pacchetti sono da aggiornare (anche quando l'installazione della volta prima non era riuscita).
+    $elenco = Get-Item (Join-Path $frontend 'package-lock.json')
+    $installati = Get-Item (Join-Path $frontend 'node_modules\.package-lock.json') -Force -ErrorAction SilentlyContinue
+    if ($installati -and $elenco.LastWriteTime -gt $installati.LastWriteTime) {
+      Write-Host 'Pacchetti del frontend cambiati: li installo...' -ForegroundColor Cyan
+      $ErrorActionPreference = 'Continue'
+      # --no-save: installa e basta. Se npm ritoccasse package-lock.json, la pull dopo verrebbe saltata.
+      & npm.cmd install --prefix $frontend --no-save --no-audit --no-fund 2>&1 | ForEach-Object { "$_" } | Write-Host
+      if ($LASTEXITCODE -ne 0) { throw 'npm install non riuscito: si riprova al prossimo avvio.' }
+      Write-Host 'Pacchetti installati.' -ForegroundColor Green
+    }
+  }
+  catch { Write-Host "Aggiornamento non riuscito, avvio il sito con quello che c'e' gia'. $_" -ForegroundColor Red }
+  finally { Remove-Item Env:GIT_TERMINAL_PROMPT, Env:GCM_INTERACTIVE -ErrorAction SilentlyContinue }
+}
+
+# ---------------------------------------------------------------- pull automatica (solo al login)
+# A sito spento: con il sito acceso i file cambierebbero mentre sta girando.
+if ($Automatico -and -not (Porta-Aperta $portaBackend) -and -not (Porta-Aperta $portaFrontend)) { Aggiorna-Codice }
 
 # ---------------------------------------------------------------- backend
 if (Porta-Aperta $portaBackend) {

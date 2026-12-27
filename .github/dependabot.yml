@@ -1,16 +1,19 @@
-# Aggiornamenti automatici delle dipendenze: Dependabot apre (su main) una pull request a settimana
-# per ecosistema, con gli aggiornamenti raggruppati. Ogni PR passa dalla CI prima del merge.
+# Aggiornamenti automatici delle dipendenze: Dependabot apre le pull request su main il primo giorno del mese.
+# Ogni PR passa dalla CI prima del merge.
+# - Aggiornamenti piccoli (patch e minor): raggruppati, una PR per il backend e una per il frontend.
+# - Salti di versione (major): una PR ciascuno, da guardare a mano. Fuori dal gruppo non bloccano gli altri.
+# - Correzioni di sicurezza: arrivano appena escono, senza aspettare il giro del mese.
 
 version: 2
 updates:
   - package-ecosystem: nuget
     directory: /backend
     schedule:
-      interval: weekly
-      day: monday
+      interval: monthly
     groups:
       nuget:
         patterns: ['*']
+        update-types: ['minor', 'patch']
     ignore:
       # Questi pacchetti seguono la versione di .NET (oggi 10, LTS): il passaggio a una
       # major nuova si fa a mano insieme a TargetFramework e global.json.
@@ -24,14 +27,11 @@ updates:
   - package-ecosystem: npm
     directory: /frontend
     schedule:
-      interval: weekly
-      day: monday
+      interval: monthly
     groups:
-      angular:
-        patterns: ['@angular/*', '@angular-devkit/*']
-      npm:
+      frontend:
         patterns: ['*']
-        exclude-patterns: ['@angular/*', '@angular-devkit/*']
+        update-types: ['minor', 'patch']
     ignore:
       # Le major di Angular si fanno a mano con "ng update" (migrano anche il codice).
       - dependency-name: '@angular/*'
@@ -46,8 +46,7 @@ updates:
   - package-ecosystem: github-actions
     directory: /
     schedule:
-      interval: weekly
-      day: monday
+      interval: monthly
     groups:
       actions:
         patterns: ['*']
