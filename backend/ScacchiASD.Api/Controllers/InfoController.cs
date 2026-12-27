@@ -9,18 +9,18 @@ namespace ScacchiASD.Api.Controllers;
 // e' il backend a sapere dove si trova (ASPNETCORE_ENVIRONMENT impostato su Azure).
 [ApiController]
 [Route("api/[controller]")]
-public class InfoController(IWebHostEnvironment ambiente, IConfiguration configurazione) : ControllerBase
+public class InfoController(IWebHostEnvironment environment, IConfiguration configuration) : ControllerBase
 {
   // La versione la imposta il workflow di rilascio (es. v1.0.1).
-  private static readonly string Versione =
+  private static readonly string Version =
     typeof(InfoController).Assembly
       .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "";
 
   [HttpGet]
   public InfoDto Get() =>
     new(
-      ambiente.EnvironmentName,
-      ambiente.IsDevelopment() ? "locale" : Versione,
-      configurazione["AntiRobot:ChiaveSito"] ?? "",
-      configurazione.GetValue<bool>("AreaRiservata:Attiva"));
+      environment.EnvironmentName,
+      environment.IsDevelopment() ? "locale" : Version,
+      configuration["AntiRobot:ChiaveSito"] ?? "",
+      configuration.GetValue<bool>("AreaRiservata:Attiva"));
 }

@@ -117,7 +117,7 @@ Tutto sta nel gruppo di risorse `rg-scacchiasd` (Italy North):
 Staging è stato creato con `infra/crea-staging.ps1`: lo script documenta cosa esiste su Azure e su GitHub (environment `staging`). In seguito: `staging` si pubblica da `main`, `production` solo dalle etichette `v…`.
 
 Limiti del piano gratuito:
-- App: 60 minuti di CPU al giorno; l'app si spegne dopo circa 20 minuti senza visite e la prima pagina dopo è lenta (circa 2 minuti). Per evitarlo la Logic App `la-scacchiasd-sveglia` (creata con `infra/crea-sveglia.ps1`) chiama ogni 10 minuti `/api/info` di prod e staging: non usa il database, quindi non consuma le sue ore (non va mai usato un indirizzo che legge il database, come `/api/soci`). Costo circa 0,20 € al mese. Cronologia: portale Azure → `la-scacchiasd-sveglia` → **Cronologia esecuzioni**.
+- App: 60 minuti di CPU al giorno; l'app si spegne dopo circa 20 minuti senza visite e la prima pagina dopo è lenta (circa 2 minuti). Per evitarlo la Logic App `la-scacchiasd-sveglia` (creata con `infra/crea-sveglia.ps1`) chiama ogni 10 minuti `/api/info` di prod e staging: non usa il database, quindi non consuma le sue ore (non va mai usato un indirizzo che legge il database, come `/api/members`). Costo circa 0,20 € al mese. Cronologia: portale Azure → `la-scacchiasd-sveglia` → **Cronologia esecuzioni**.
 - Database: va in pausa dopo 60 minuti senza uso (fisso con l'offerta gratuita). Quota di 100.000 secondi vCore al mese, circa 55 ore di database acceso; se finisce, il database si sospende fino al mese successivo. Ogni database (staging e prod) ha la sua quota.
 
 ### Protezione degli indirizzi pubblici
@@ -133,8 +133,8 @@ Il form di iscrizione, la pagina di conferma dell'email e la lista dei soci (dov
 Dopo l'iscrizione parte un'email con il pulsante **Conferma la tua email**, che porta alla pagina `/conferma?codice=...` del sito (indirizzo in `Sito:Indirizzo` di `appsettings.{Ambiente}.json`).
 - La pagina non conferma da sola all'apertura: servono il "non sono un robot" e il clic su **Conferma la mia email**. Antivirus e anteprime dei programmi di posta aprono i link per controllarli e confermerebbero al posto della persona.
 - Il codice è di 43 caratteri casuali; nel database c'è solo la sua impronta (SHA-256), quindi chi legge il database non può confermare. Per ora il link non scade.
-- Nella tabella `Soci`: `EmailConfermata` (0/1) e `DataConferma` (vuota finché non conferma); la richiesta è la `DataCreazione` (campi comuni, vedi "Database"). Per i soci inseriti prima della conferma dell'email (senza data di richiesta) `DataCreazione` è il giorno in cui la migration `CampiComuni` è arrivata su quel database.
-- Nell'email c'è il riepilogo dei dati inseriti ("I tuoi dati": Nome, Email), come la ricevuta di un modulo online. Per un campo nuovo del form si aggiunge una riga al riepilogo in `SociController.Create`.
+- Nella tabella `Members`: `IsEmailConfirmed` (0/1) e `EmailConfirmationDate` (vuota finché non conferma); la richiesta è la `SysCreation` (campi comuni, vedi "Database"). Per i soci inseriti prima della conferma dell'email (senza data di richiesta) `SysCreation` è il giorno in cui la migration `CampiComuni` è arrivata su quel database.
+- Nell'email c'è il riepilogo dei dati inseriti ("I tuoi dati": Nome, Email), come la ricevuta di un modulo online. Per un campo nuovo del form si aggiunge una riga al riepilogo in `MembersController.Create`.
 - Se l'email non parte la richiesta resta salvata (da confermare) e il sito dice di riprovare. Nel log c'è l'errore ma non l'indirizzo.
 
 L'area riservata (`/admin/soci`, lista con nomi ed email) è **spenta in prod** (`AreaRiservata:Attiva` = false in `appsettings.Production.json`) finché non c'è il login: in prod i dati si guardano da SSMS. Su staging è accesa: solo dati finti.
@@ -210,12 +210,25 @@ npm start
 
 Lo schema del database è definito nel backend (`Models/` e `Data/ScacchiASDContext.cs`). Le migration lo portano sul database.
 
-Ogni tabella eredita da `Models/EntitaBase.cs` tre campi comuni, sempre le prime tre colonne:
+Ogni tabella eredita da `Models/BaseEntity.cs` tre campi comuni, sempre le prime tre colonne:
 - `Id`: numero che cresce da solo;
-- `DataCreazione`: quando la riga è stata inserita;
-- `DataModifica`: l'ultima modifica (alla creazione è uguale a `DataCreazione`).
+- `SysCreation`: quando la riga è stata inserita;
+- `SysModified`: l'ultima modifica (alla creazione è uguale a `SysCreation`).
 
-Le due date le mette `ScacchiASDContext` a ogni salvataggio, per tutte le tabelle. Hanno anche un valore di riserva del database (`SYSDATETIMEOFFSET()`), così una riga inserita a mano da SSMS ha comunque le date; se invece si **modifica** una riga a mano, `DataModifica` va aggiornata a mano.
+Le due date le mette `ScacchiASDContext` a ogni salvataggio, per tutte le tabelle. Hanno anche un valore di riserva del database (`SYSDATETIMEOFFSET()`), così una riga inserita a mano da SSMS ha comunque le date; se invece si **modifica** una riga a mano, `SysModified` va aggiornata a mano.
+
+I nomi nel database e nel codice sono in inglese, le scritte sul sito in italiano. Tabella `Members` (i soci):
+
+| Colonna | Scritta sul sito | Cosa contiene |
+|---------|------------------|---------------|
+| `Id` | non si mostra | numero che cresce da solo |
+| `SysCreation` | Data creazione | quando è arrivata la richiesta |
+| `SysModified` | non si mostra | ultima modifica |
+| `FullName` | Nome | nome e cognome |
+| `Email` | Email | vuota per i soci inseriti prima che esistesse |
+| `IsEmailConfirmed` | Email confermata | 0 o 1 |
+| `EmailConfirmationDate` | Data conferma | vuota finché non conferma |
+| `ConfirmationCodeHash` | non si mostra | impronta del codice nel link dell'email |
 
 Da `backend`:
 

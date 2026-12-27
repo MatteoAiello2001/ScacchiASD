@@ -17,12 +17,12 @@ namespace ScacchiASD.Api.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
-            modelBuilder.Entity("ScacchiASD.Api.Models.Socio", b =>
+            modelBuilder.Entity("ScacchiASD.Api.Models.Member", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -31,52 +31,52 @@ namespace ScacchiASD.Api.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<DateTimeOffset?>("DataConferma")
-                        .HasColumnType("datetimeoffset")
-                        .HasColumnOrder(6);
-
-                    b.Property<DateTimeOffset>("DataCreazione")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("datetimeoffset")
-                        .HasColumnOrder(1)
-                        .HasDefaultValueSql("SYSDATETIMEOFFSET()");
-
-                    b.Property<DateTimeOffset>("DataModifica")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("datetimeoffset")
-                        .HasColumnOrder(2)
-                        .HasDefaultValueSql("SYSDATETIMEOFFSET()");
+                    b.Property<string>("ConfirmationCodeHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("nchar(64)")
+                        .HasColumnOrder(7)
+                        .IsFixedLength();
 
                     b.Property<string>("Email")
                         .HasMaxLength(254)
                         .HasColumnType("nvarchar(254)")
                         .HasColumnOrder(4);
 
-                    b.Property<bool>("EmailConfermata")
-                        .HasColumnType("bit")
-                        .HasColumnOrder(5);
+                    b.Property<DateTimeOffset?>("EmailConfirmationDate")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnOrder(6);
 
-                    b.Property<string>("ImprontaCodiceConferma")
-                        .HasMaxLength(64)
-                        .HasColumnType("nchar(64)")
-                        .HasColumnOrder(7)
-                        .IsFixedLength();
-
-                    b.Property<string>("Nome")
+                    b.Property<string>("FullName")
                         .IsRequired()
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)")
                         .HasColumnOrder(3);
 
+                    b.Property<bool>("IsEmailConfirmed")
+                        .HasColumnType("bit")
+                        .HasColumnOrder(5);
+
+                    b.Property<DateTimeOffset>("SysCreation")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnOrder(1)
+                        .HasDefaultValueSql("SYSDATETIMEOFFSET()");
+
+                    b.Property<DateTimeOffset>("SysModified")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnOrder(2)
+                        .HasDefaultValueSql("SYSDATETIMEOFFSET()");
+
                     b.HasKey("Id");
 
-                    b.HasIndex("ImprontaCodiceConferma")
+                    b.HasIndex("ConfirmationCodeHash")
                         .IsUnique()
-                        .HasFilter("[ImprontaCodiceConferma] IS NOT NULL");
+                        .HasFilter("[ConfirmationCodeHash] IS NOT NULL");
 
-                    b.HasIndex("Email", "DataCreazione");
+                    b.HasIndex("Email", "SysCreation");
 
-                    b.ToTable("Soci", (string)null);
+                    b.ToTable("Members", (string)null);
                 });
 #pragma warning restore 612, 618
         }

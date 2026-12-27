@@ -5,7 +5,7 @@
 
 /* Centrato nella card; su schermi stretti il componente usa il formato compatto, e comunque
    il riquadro non esce dalla card. */
-.riquadro {
+.widget {
   display: flex;
   justify-content: center;
   min-height: 65px;
@@ -13,6 +13,6 @@
   overflow: hidden;
 }
 
-.errore {
+.error {
   margin: 0;
 }

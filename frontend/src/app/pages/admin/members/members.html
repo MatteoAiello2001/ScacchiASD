@@ -1,0 +1,82 @@
+<div class="bar">
+  <span class="reserved-area">Area riservata</span>
+  <a routerLink="/" class="back">← Torna al modulo di iscrizione</a>
+</div>
+
+@if (area() === 'disabled') {
+  <section class="card">
+    <p class="empty">L'area riservata non è ancora disponibile.</p>
+  </section>
+} @else if (area() === 'enabled') {
+  <section class="card">
+    <h2>
+      Soci
+      @if (members(); as list) {
+        <span class="count">{{ list.length }}</span>
+      }
+    </h2>
+
+    @if (members(); as list) {
+      <div class="table">
+        <table>
+          <thead>
+            <tr>
+              <th>Nome</th>
+              <th>Email</th>
+              <th>Email confermata</th>
+              <th>Data creazione</th>
+              <th>Data conferma</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (member of list; track member.id) {
+              <tr>
+                <td class="name">{{ member.fullName }}</td>
+                <td class="email">{{ member.email ?? '—' }}</td>
+                <td>
+                  @if (member.isEmailConfirmed) {
+                    <span class="status confirmed">Sì</span>
+                  } @else if (member.confirmationExpected) {
+                    <span class="status unconfirmed">Da confermare</span>
+                  } @else {
+                    <!-- Inserito prima che esistesse la conferma dell'email. -->
+                    <span class="none">—</span>
+                  }
+                </td>
+                <td class="date">
+                  {{ member.sysCreation | date: 'dd/MM/yyyy HH:mm' }}
+                </td>
+                <td class="date">
+                  {{
+                    member.emailConfirmationDate
+                      ? (member.emailConfirmationDate | date: 'dd/MM/yyyy HH:mm')
+                      : '—'
+                  }}
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td class="empty" colspan="5">Nessun socio inserito.</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <!-- Stesso blocco per attesa, caricamento ed errore: il riquadro resta al suo posto. -->
+      @if (!loading() && !listError()) {
+        <p class="instructions">Per vedere la lista conferma di non essere un robot.</p>
+      }
+      <app-anti-robot (token)="tokenReceived($event)" />
+
+      @if (loading()) {
+        <app-waiting [phase]="waiting.phase()" text="Carico i soci…" />
+      } @else if (listError(); as message) {
+        <p class="error" role="alert">{{ message }}</p>
+        <button type="button" class="retry" [disabled]="!antiRobotToken()" (click)="loadMembers()">
+          Riprova
+        </button>
+      }
+    }
+  </section>
+}
