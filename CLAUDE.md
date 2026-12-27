@@ -38,9 +38,8 @@ si aggiunge qui nella stessa PR.
 - Sul database di staging solo dati finti.
 
 ## Database e costi Azure
-- Ogni tabella (tranne `__EFMigrationsHistory` di EF) eredita da `EntitaBase`: `Id` (numero che cresce da solo),
-  `DataCreazione` e `DataModifica`, sempre le prime tre colonne e in quest'ordine, poi tutte le altre.
-  Le date le mette `ScacchiASDContext` a ogni salvataggio: mai a mano nel codice. `Id` non si mostra nelle pagine.
+- `DataCreazione` e `DataModifica` le mette `ScacchiASDContext` a ogni salvataggio: mai a mano nel codice.
+  `Id` non si mostra nelle pagine.
 - Se a una tabella che esiste serve un ordine di colonne diverso, la migration la ricostruisce (SQL Server aggiunge
   le colonne nuove sempre in fondo): esempio `CampiComuni`. Prima di unirla si prova su un database di prova:
   dalla versione di prod, ritorno indietro e di nuovo avanti, database vuoto.
