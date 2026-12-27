@@ -166,6 +166,8 @@ Il frontend usa la 4201 (non la 4200 predefinita di Angular) per poter girare in
 
 Backend e frontend si accendono **da soli al login su Windows** e restano accesi: http://localhost:4201 è pronto un minuto circa dopo l'accesso. Entrambi si **ricaricano da soli** quando cambia il codice (backend con `dotnet watch`, frontend con `ng serve`): non serve riavviarli. Mostrano sempre il **branch su cui si trova il PC**.
 
+Prima di accendere il sito, l'avvio automatico **scarica da solo le novità di `main`** (`git pull --ff-only`) e, se è cambiato l'elenco dei pacchetti, li installa. Se il PC è su un altro branch aggiorna solo `main`, senza spostarsi: il branch e i file del lavoro in corso restano com'erano. Se è su `main` con modifiche non ancora in un commit, o manca internet, non tocca niente. Il sito parte in ogni caso, e in `avvio.log` c'è scritto cosa è stato fatto. Vale per accensione, riavvio e nuovo accesso a Windows, non quando il PC si risveglia dalla sospensione.
+
 L'avvio automatico è un'attività dell'**Utilità di pianificazione** di Windows (cartella `\All\ScacchiASD`, attività `ScacchiASD DEV`): al login, con 30 secondi di ritardo, lancia `startup-dev.ps1 -Automatico`, **senza finestre** né browser. Quello che backend e frontend scriverebbero nelle finestre va nei log in `C:\All\Logs\ScacchiASD` (`backend.log`, `frontend.log`, `avvio.log`), che ripartono puliti a ogni avvio. Si crea o si toglie con:
 
 ```powershell
